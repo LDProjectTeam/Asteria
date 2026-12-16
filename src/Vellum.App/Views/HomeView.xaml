@@ -83,10 +83,13 @@
         </Style>
         <Style x:Key="DiscoveryTabButtonStyle" TargetType="Button">
             <Setter Property="FocusVisualStyle" Value="{StaticResource VellumFocusVisualStyle}" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Background" Value="{StaticResource SurfaceLowerBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="Margin" Value="0,0,8,0" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="Cursor" Value="Hand" />
@@ -95,20 +98,29 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="TabBorder"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="6"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="TabBorder" Property="Background" Value="{StaticResource SurfaceLowerBrush}" />
-                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                <Setter TargetName="TabBorder" Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="#3A3A3E" />
+                                <Setter Property="Foreground" Value="{StaticResource PureWhiteBrush}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="TabBorder" Property="Background" Value="{StaticResource CardBgBrush}" />
+                            </Trigger>
+                            <!-- Declared after hover/pressed so the active tab keeps its highlight. -->
+                            <Trigger Property="Tag" Value="Selected">
                                 <Setter TargetName="TabBorder" Property="Background" Value="{StaticResource ControlSelectedBrush}" />
+                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="#505057" />
+                                <Setter Property="Foreground" Value="{StaticResource PureWhiteBrush}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.4" />
+                                <Setter TargetName="TabBorder" Property="Opacity" Value="0.4" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -342,109 +354,92 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0"
-                            Background="{StaticResource SurfaceDeepBrush}"
-                            CornerRadius="10"
-                            Padding="4"
-                            VerticalAlignment="Center">
-                        <ScrollViewer HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                                      HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="{DynamicResource TabTrending}" FontSize="13" Height="28" Padding="12,0" Margin="0"
-                                Command="{Binding SetDiscoveryTabCommand}" CommandParameter="Trending">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource DiscoveryTabButtonStyle}">
-                                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SelectedDiscoveryTab}" Value="Trending">
-                                            <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
-                                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
-                        <Button Content="{DynamicResource TabTopDownloads}" FontSize="13" Height="28" Padding="12,0" Margin="0"
-                                Command="{Binding SetDiscoveryTabCommand}" CommandParameter="TopDownloads">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource DiscoveryTabButtonStyle}">
-                                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SelectedDiscoveryTab}" Value="TopDownloads">
-                                            <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
-                                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
-                        <Button Content="{DynamicResource TabReleaseDate}" FontSize="13" Height="28" Padding="12,0" Margin="0"
-                                Command="{Binding SetDiscoveryTabCommand}" CommandParameter="ReleaseDate">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource DiscoveryTabButtonStyle}">
-                                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SelectedDiscoveryTab}" Value="ReleaseDate">
-                                            <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
-                                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
-                        <Button Content="{DynamicResource TabRepackDate}" FontSize="13" Height="28" Padding="12,0" Margin="0"
-                                Command="{Binding SetDiscoveryTabCommand}" CommandParameter="RepackDate"
-                                ToolTip="{DynamicResource TabRepackDateHint}"
-                                ToolTipService.Placement="Top">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource DiscoveryTabButtonStyle}">
-                                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SelectedDiscoveryTab}" Value="RepackDate">
-                                            <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
-                                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
-                        <Button Height="28" Padding="12,0" Margin="0" FontSize="13"
-                                Style="{StaticResource DiscoveryTabButtonStyle}"
-                                Command="{Binding ToggleReleaseDateOrderCommand}"
-                                ToolTip="{DynamicResource SortDirectionHint}"
-                                ToolTipService.Placement="Top"
-                                Visibility="{Binding IsDateSortTabActive, Converter={StaticResource BoolToVis}}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{Binding CatalogReleaseDateOrderLabel}" VerticalAlignment="Center" />
-                                <Viewbox Width="12" Height="12" Margin="7,0,0,0" VerticalAlignment="Center">
-                                    <Path Data="M5,3 V17 M2,6 L5,3 L8,6 M12,15 V1 M9,12 L12,15 L15,12" Fill="Transparent"
-                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                          StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                                </Viewbox>
-                            </StackPanel>
-                        </Button>
-                        <Button Content="{DynamicResource TabAlphabetical}" FontSize="13" Height="28" Padding="12,0" Margin="0"
-                                Command="{Binding SetDiscoveryTabCommand}" CommandParameter="Alphabetical">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource DiscoveryTabButtonStyle}">
-                                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SelectedDiscoveryTab}" Value="Alphabetical">
-                                            <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
-                                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
-                        <Button Content="{DynamicResource TabSurprise}" FontSize="13" Height="28" Padding="12,0"
-                                Style="{StaticResource DiscoveryTabButtonStyle}"
-                                Foreground="{StaticResource TextSecondaryBrush}"
-                                Command="{Binding SurpriseMeCommand}" />
-                            </StackPanel>
-                        </ScrollViewer>
-                    </Border>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <ScrollViewer Grid.Column="0"
+                                  HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                                  VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="{DynamicResource TabTrending}"
+                                    Command="{Binding SetDiscoveryTabCommand}" CommandParameter="Trending">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource DiscoveryTabButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedDiscoveryTab}" Value="Trending">
+                                                <Setter Property="Tag" Value="Selected" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="{DynamicResource TabTopDownloads}"
+                                    Command="{Binding SetDiscoveryTabCommand}" CommandParameter="TopDownloads">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource DiscoveryTabButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedDiscoveryTab}" Value="TopDownloads">
+                                                <Setter Property="Tag" Value="Selected" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="{DynamicResource TabReleaseDate}"
+                                    Command="{Binding SetDiscoveryTabCommand}" CommandParameter="ReleaseDate">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource DiscoveryTabButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedDiscoveryTab}" Value="ReleaseDate">
+                                                <Setter Property="Tag" Value="Selected" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="{DynamicResource TabRepackDate}"
+                                    Command="{Binding SetDiscoveryTabCommand}" CommandParameter="RepackDate"
+                                    ToolTip="{DynamicResource TabRepackDateHint}"
+                                    ToolTipService.Placement="Top">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource DiscoveryTabButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedDiscoveryTab}" Value="RepackDate">
+                                                <Setter Property="Tag" Value="Selected" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Style="{StaticResource DiscoveryTabButtonStyle}"
+                                    Command="{Binding ToggleReleaseDateOrderCommand}"
+                                    ToolTip="{DynamicResource SortDirectionHint}"
+                                    ToolTipService.Placement="Top"
+                                    Visibility="{Binding IsDateSortTabActive, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding CatalogReleaseDateOrderLabel}" VerticalAlignment="Center" />
+                                    <Viewbox Width="12" Height="12" Margin="7,0,0,0" VerticalAlignment="Center">
+                                        <Path Data="M5,3 V17 M2,6 L5,3 L8,6 M12,15 V1 M9,12 L12,15 L15,12" Fill="Transparent"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                    </Viewbox>
+                                </StackPanel>
+                            </Button>
+                            <Button Content="{DynamicResource TabAlphabetical}"
+                                    Command="{Binding SetDiscoveryTabCommand}" CommandParameter="Alphabetical">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource DiscoveryTabButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedDiscoveryTab}" Value="Alphabetical">
+                                                <Setter Property="Tag" Value="Selected" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="{DynamicResource TabSurprise}"
+                                    Style="{StaticResource DiscoveryTabButtonStyle}"
+                                    Command="{Binding SurpriseMeCommand}" />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
                         <Button ToolTip="{DynamicResource ActionRefresh}"
                                 ToolTipService.Placement="Top"
                                 Style="{StaticResource SecondaryButtonStyle}"
