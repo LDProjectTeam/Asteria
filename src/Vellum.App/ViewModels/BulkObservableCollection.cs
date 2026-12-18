@@ -34,45 +34,27 @@ namespace Vellum.App.ViewModels
 
         /// <summary>
         /// Brings the collection in line with <paramref name="target"/> without raising a
-        /// destructive Reset when the new list only extends (or trims) the current one.
-        /// A Reset forces WPF to throw away every item container, which can leave
-        /// freshly generated cards without a DataContext or an ancestor binding.
+        /// destructive Reset. Reordered slots are updated in place with Replace
+        /// notifications, so a non-virtualizing ItemsControl keeps its generated item
+        /// containers (and their visual trees) and only re-binds their data context.
         /// </summary>
         public void SyncTo(IReadOnlyList<T> target)
         {
             CheckReentrancy();
             var comparer = EqualityComparer<T>.Default;
+
+            while (Count > target.Count)
+                RemoveAt(Count - 1);
+
             var shared = Math.Min(Count, target.Count);
-            var isPrefix = true;
             for (var index = 0; index < shared; index++)
             {
                 if (!comparer.Equals(Items[index], target[index]))
-                {
-                    isPrefix = false;
-                    break;
-                }
+                    SetItem(index, target[index]);
             }
 
-            if (isPrefix)
-            {
-                if (Count == target.Count)
-                    return;
-
-                if (Count < target.Count)
-                {
-                    for (var index = Count; index < target.Count; index++)
-                        Add(target[index]);
-                }
-                else
-                {
-                    while (Count > target.Count)
-                        RemoveAt(Count - 1);
-                }
-
-                return;
-            }
-
-            ReplaceAll(target);
+            for (var index = shared; index < target.Count; index++)
+                Add(target[index]);
         }
 
         public void ReplaceAll(IEnumerable<T> items)

@@ -18,7 +18,7 @@ using Vellum.Core.Models;
 
 namespace Vellum.App.ViewModels
 {
-    public class MainViewModel : ViewModelBase
+    public partial class MainViewModel : ViewModelBase
     {
         private readonly IGameCatalog _catalog;
         private readonly IGameManager _gameManager;
@@ -107,7 +107,8 @@ namespace Vellum.App.ViewModels
             NotificationService notifications,
             ITaskbarProgressService taskbarProgress,
             IGameUpdateService gameUpdates,
-            ILauncherUpdateService launcherUpdates)
+            ILauncherUpdateService launcherUpdates,
+            ISteamMetadataService? metadata = null)
         {
             _catalog = catalog;
             _gameManager = gameManager;
@@ -132,6 +133,7 @@ namespace Vellum.App.ViewModels
             SettingsVM.CatalogSourcesChanged += () => LoadGamesAsync(refreshCatalog: false);
             LocalizationManager.LanguageChanged += (_, _) =>
             {
+                NotifyPlayerLabels();
                 OnPropertyChanged(nameof(SectionTitle));
                 OnPropertyChanged(nameof(CurrentPageTitle));
                 OnPropertyChanged(nameof(TimeGreeting));
@@ -177,14 +179,17 @@ namespace Vellum.App.ViewModels
             _featuredTimer.Tick += (_, _) => ChangeFeaturedGame(1, false);
             _updateCheckTimer.Tick += async (_, _) => await RunPeriodicUpdateCheckAsync();
 
-            _gameLauncher.GameExited += OnGameExited;
+            _metadata = metadata;
+            InitializePlayer();
+            _gameLauncher.GameLaunched += OnGameActivity;
+            _gameLauncher.GameExited += OnGameActivity;
             _gameManager.InstallationStateChanged += OnInstallationStateChanged;
 
             _catalogView = new ListCollectionView(AllGameCards);
             _catalogView.Filter = FilterCatalog;
             SetDiscoveryTab(TrendingTab);
 
-            _libraryView = new ListCollectionView(AllGameCards);
+            _libraryView = new ListCollectionView(_libraryCards);
             _libraryView.Filter = FilterLibrary;
             _libraryView.IsLiveFiltering = true;
             _libraryView.LiveFilteringProperties.Add(nameof(GameCardViewModel.IsInstalled));
@@ -394,7 +399,8 @@ namespace Vellum.App.ViewModels
             {
                 if (SetProperty(ref _searchQuery, value))
                 {
-                    _onlineSearchResultTitleKeys.Clear();
+                    OnPropertyChanged(nameof(ShowRecent));
+                        _onlineSearchResultTitleKeys.Clear();
                     OnPropertyChanged(nameof(SectionTitle));
                     RefreshCatalogView();
                     LoadMoreCatalogGamesCommand.RaiseCanExecuteChanged();
@@ -420,6 +426,7 @@ namespace Vellum.App.ViewModels
                 {
                     _libraryView.Refresh();
                     _sidebarLibraryView.Refresh();
+                    OnPropertyChanged(nameof(LibraryDisplay));
                     OnPropertyChanged(nameof(HasLibrarySearchQuery));
                     OnPropertyChanged(nameof(IsLibraryFilterEmpty));
                 }
@@ -434,6 +441,7 @@ namespace Vellum.App.ViewModels
             {
                 if (SetProperty(ref _libraryFilter, value))
                 {
+                    OnPropertyChanged(nameof(LibraryDisplay));
                     OnPropertyChanged(nameof(IsLibraryFilterAll));
                     OnPropertyChanged(nameof(IsLibraryFilterInstalled));
                     OnPropertyChanged(nameof(IsLibraryFilterDownloads));
@@ -450,10 +458,10 @@ namespace Vellum.App.ViewModels
         public bool IsLibraryFilterUpdates => LibraryFilter == LibraryFilterUpdates;
         public bool HasLibrarySearchQuery => !string.IsNullOrWhiteSpace(LibrarySearchQuery);
 
-        public int LibraryTotalCount => AllGameCards.Count(card => card.IsInstalled || card.IsDownloading || card.IsPaused);
-        public int LibraryInstalledCount => AllGameCards.Count(card => card.IsInstalled);
-        public int LibraryDownloadCount => AllGameCards.Count(card => card.IsDownloading || card.IsPaused);
-        public int LibraryUpdateCount => AllGameCards.Count(card => card.State == InstallState.UpdateAvailable);
+        public int LibraryTotalCount => _libraryCards.Count;
+        public int LibraryInstalledCount => _libraryCards.Count(card => card.IsInstalled);
+        public int LibraryDownloadCount => _libraryCards.Count(card => card.IsDownloading || card.IsPaused);
+        public int LibraryUpdateCount => _libraryCards.Count(card => card.State == InstallState.UpdateAvailable);
         public int AvailableUpdatesCount => AllGameCards.Count(card => card.UpdateInfoAvailable);
         public bool HasAvailableUpdates => AvailableUpdatesCount > 0;
         public bool HasLibraryGames => LibraryTotalCount > 0;
@@ -461,13 +469,19 @@ namespace Vellum.App.ViewModels
         public bool IsLibraryFilterEmpty => HasLibraryGames && _libraryView.IsEmpty;
         public bool HasLibraryUpdates => LibraryUpdateCount > 0;
 
-        public long LibrarySizeBytes => AllGameCards
+        public long LibrarySizeBytes => _libraryCards
             .Where(card => card.IsInstalled)
             .Sum(card => card.LibrarySizeBytes);
         public string LibrarySizeText => PathHelper.FormatBytes(LibrarySizeBytes);
         public bool HasLibrarySize => LibrarySizeBytes > 0;
 
         private void NotifyLibrarySummaryChanged()
+        {
+            RefreshPlayerViews();
+            NotifyListCounts();
+        }
+
+        private void NotifyListCounts()
         {
             OnPropertyChanged(nameof(LibraryTotalCount));
             OnPropertyChanged(nameof(LibraryInstalledCount));
@@ -544,7 +558,47 @@ namespace Vellum.App.ViewModels
 
         private void SetDiscoveryTab(string tab)
         {
+            var wasTopDownloads = SelectedDiscoveryTab == TopDownloadsTab;
             SelectedDiscoveryTab = tab;
+
+            // The preferred release per title is picked by download count on the
+            // Top downloads tab and by portable/source priority everywhere else, so
+            // the lookup has to be rebuilt when the tab enters or leaves that mode.
+            if (wasTopDownloads != (tab == TopDownloadsTab))
+                RefreshCatalogIndexes();
+
+            // One deferred refresh covers both the filter (driven by SelectedDiscoveryTab)
+            // and the sort descriptions. Mutating SortDescriptions outside a defer block
+            // re-sorts the whole catalogue on every change, and RefreshCatalogView then
+            // refreshed the view once more.
+            using (_catalogView.DeferRefresh())
+            {
+                ApplyCatalogSort(tab);
+            }
+
+            SyncDisplayedCatalog(resetDisplayed: true);
+            RefreshFeaturedGames();
+
+            var browseOrder = tab switch
+            {
+                TopDownloadsTab => GameBrowseOrder.MostDownloaded,
+                AlphabeticalTab => GameBrowseOrder.Alphabetical,
+                _ => (GameBrowseOrder?)null
+            };
+            if (_activeBrowseOrder != browseOrder)
+            {
+                _activeBrowseOrder = browseOrder;
+                _nextBrowsePage = 0;
+                _hasMoreBrowsePages = browseOrder.HasValue;
+                _browseGeneration++;
+                LoadMoreCatalogGamesCommand.RaiseCanExecuteChanged();
+                if (browseOrder.HasValue)
+                    _ = LoadMoreCatalogGamesAsync();
+            }
+        }
+
+        private void ApplyCatalogSort(string tab)
+        {
             _catalogView.SortDescriptions.Clear();
 
             if (tab == TopDownloadsTab)
@@ -584,27 +638,6 @@ namespace Vellum.App.ViewModels
                 _catalogView.SortDescriptions.Add(new SortDescription(nameof(GameCardViewModel.PopularityScore), ListSortDirection.Descending));
                 _catalogView.SortDescriptions.Add(new SortDescription(nameof(GameCardViewModel.ReleaseDateSortKey), ListSortDirection.Descending));
             }
-
-            var browseOrder = tab switch
-            {
-                TopDownloadsTab => GameBrowseOrder.MostDownloaded,
-                AlphabeticalTab => GameBrowseOrder.Alphabetical,
-                _ => (GameBrowseOrder?)null
-            };
-            if (_activeBrowseOrder != browseOrder)
-            {
-                _activeBrowseOrder = browseOrder;
-                _nextBrowsePage = 0;
-                _hasMoreBrowsePages = browseOrder.HasValue;
-                _browseGeneration++;
-                LoadMoreCatalogGamesCommand.RaiseCanExecuteChanged();
-                if (browseOrder.HasValue)
-                    _ = LoadMoreCatalogGamesAsync();
-            }
-
-            RefreshCatalogIndexes();
-            RefreshCatalogView();
-            RefreshFeaturedGames();
         }
 
         private bool CanLoadMoreCatalogGames()
@@ -642,7 +675,11 @@ namespace Vellum.App.ViewModels
                 var addedCount = AddBrowsePage(releases, order);
                 _nextBrowsePage = page + 1;
                 _hasMoreBrowsePages = releases.Count >= source.PageSize;
-                shouldSkipDuplicatePage = addedCount == 0 && _hasMoreBrowsePages;
+                // Page 0 is re-fetched on every entry to a browse tab. If it only
+                // contains releases that are already in the catalogue, stop there and
+                // let scrolling ask for the next page instead of walking through
+                // every previously loaded page in the background.
+                shouldSkipDuplicatePage = addedCount == 0 && page > 0 && _hasMoreBrowsePages;
             }
             catch
             {
@@ -663,6 +700,16 @@ namespace Vellum.App.ViewModels
 
         private int AddBrowsePage(IReadOnlyList<GameReleaseCandidate> releases, GameBrowseOrder order)
         {
+            if (releases.Count == 0)
+                return 0;
+
+            var existingBySourceTitle = new Dictionary<string, GameCardViewModel>(StringComparer.OrdinalIgnoreCase);
+            foreach (var card in AllGameCards)
+            {
+                if (card.ReleaseCandidate is GameReleaseCandidate cardRelease && card.TitleKey.Length > 0)
+                    existingBySourceTitle.TryAdd($"{cardRelease.SourceId}|{card.TitleKey}", card);
+            }
+
             var cardsToAdd = new List<GameCardViewModel>();
             foreach (var release in releases)
             {
@@ -671,9 +718,8 @@ namespace Vellum.App.ViewModels
                 if (titleKey.Length == 0)
                     continue;
 
-                var existing = AllGameCards.FirstOrDefault(card =>
-                    string.Equals(card.ReleaseCandidate?.SourceId, release.SourceId, StringComparison.OrdinalIgnoreCase)
-                    && GetTitleKey(card.Name) == titleKey);
+                var sourceTitleKey = $"{release.SourceId}|{titleKey}";
+                existingBySourceTitle.TryGetValue(sourceTitleKey, out var existing);
                 if (existing != null)
                 {
                     var replacesWithPortable = release.VersionType == GameVersionType.Portable
@@ -685,6 +731,7 @@ namespace Vellum.App.ViewModels
                         continue;
 
                     AllGameCards.Remove(existing);
+                    existingBySourceTitle.Remove(sourceTitleKey);
                 }
 
                 var installation = _gameManager.GetInstallation(release.Id);
@@ -693,276 +740,15 @@ namespace Vellum.App.ViewModels
                     _settingsService, _searchAggregator, _artworkService, _notifications));
             }
 
+            if (cardsToAdd.Count == 0)
+                return 0;
+
             AllGameCards.AddRange(cardsToAdd);
             RefreshCatalogIndexes();
             RefreshCatalogView(resetDisplayed: false);
             RefreshFeaturedGames();
             SchedulePortableVersionLookups(cardsToAdd.Take(10));
             return cardsToAdd.Count;
-        }
-
-        private void RefreshFeaturedGames()
-        {
-            var currentGameId = FeaturedGame?.Id;
-            if (_steamFeaturedGames != null)
-            {
-                ApplyFeaturedGames(_steamFeaturedGames, currentGameId);
-                return;
-            }
-
-            var today = DateTime.Today;
-            var trendingGames = AllGameCards
-                .Where(card => card.ReleaseCandidate != null && GetTitleKey(card.Name).Length > 0)
-                .GroupBy(card => GetTitleKey(card.Name), StringComparer.Ordinal)
-                .Select(group => group.Aggregate((best, candidate) =>
-                    IsPreferredTrendingRelease(candidate, best) ? candidate : best))
-                .Where(card => card.ReleaseCandidate is GameReleaseCandidate release
-                    && string.Equals(release.SourceId, "rutor", StringComparison.OrdinalIgnoreCase)
-                    && release.PublishDate is DateTime published
-                    && published.Date >= today.AddDays(-6)
-                    && published.Date <= today)
-                .OrderByDescending(card => card.ActiveDownloadsScore)
-                .ThenByDescending(card => card.PopularityScore)
-                .ThenByDescending(card => card.ReleaseDateSortKey)
-                .Take(10)
-                .ToList();
-
-            if (trendingGames.Count == 0)
-            {
-                trendingGames = CatalogGames.Cast<GameCardViewModel>().Take(10).ToList();
-                if (trendingGames.Count == 0)
-                    trendingGames = AllGameCards.Take(10).ToList();
-            }
-
-            ApplyFeaturedGames(trendingGames, currentGameId);
-        }
-
-        private void ApplyFeaturedGames(IReadOnlyList<GameCardViewModel> games, string? currentGameId)
-        {
-            _featuredGames.Clear();
-            _featuredGames.AddRange(games);
-            FeaturedSlideIndicators.Clear();
-            for (var index = 0; index < _featuredGames.Count; index++)
-                FeaturedSlideIndicators.Add(new FeaturedSlideIndicatorViewModel(index, index == 0));
-
-            _featuredGameIndex = currentGameId == null
-                ? 0
-                : _featuredGames.FindIndex(card => string.Equals(card.Id, currentGameId, StringComparison.Ordinal));
-            if (_featuredGameIndex < 0)
-                _featuredGameIndex = 0;
-
-            UpdateFeaturedIndicatorState();
-            FeaturedGame = _featuredGames.Count > 0 ? _featuredGames[_featuredGameIndex] : null;
-            if (FeaturedGame != null)
-                _ = FeaturedGame.EnsureArtworkLoadedAsync(requireBanner: true, priority: ArtworkPriority.Visible);
-            OnPropertyChanged(nameof(HasFeaturedCarousel));
-            PreviousFeaturedGameCommand.RaiseCanExecuteChanged();
-            NextFeaturedGameCommand.RaiseCanExecuteChanged();
-            SelectFeaturedGameCommand.RaiseCanExecuteChanged();
-            UpdateFeaturedTimerState();
-        }
-
-        private async Task LoadSteamFeaturedGamesAsync()
-        {
-            _featuredGamesLoadCts?.Cancel();
-            _featuredGamesLoadCts?.Dispose();
-            _featuredGamesLoadCts = new CancellationTokenSource();
-            var cancellationToken = _featuredGamesLoadCts.Token;
-
-            try
-            {
-                var progress = new Progress<IReadOnlyList<SteamFeaturedGame>>(matches =>
-                {
-                    if (!cancellationToken.IsCancellationRequested)
-                        ApplySteamFeaturedGames(matches);
-                });
-                var matches = await _steamFeaturedGamesService.GetFeaturedGamesAsync(
-                    10, cancellationToken, progress).ConfigureAwait(false);
-                if (cancellationToken.IsCancellationRequested)
-                    return;
-
-                await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
-                    ApplySteamFeaturedGames(matches));
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-            }
-            catch
-            {
-                if (cancellationToken.IsCancellationRequested)
-                    return;
-
-                await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
-                    ApplySteamFeaturedGames(Array.Empty<SteamFeaturedGame>()));
-            }
-        }
-
-        private void ApplySteamFeaturedGames(IReadOnlyList<SteamFeaturedGame> matches)
-        {
-            var featuredCards = new List<GameCardViewModel>();
-            foreach (var match in matches)
-            {
-                var candidate = match.Release;
-                var titleKey = GetTitleKey(!string.IsNullOrWhiteSpace(candidate.CleanTitle)
-                    ? candidate.CleanTitle
-                    : candidate.RawTitle);
-                var card = AllGameCards.FirstOrDefault(existing =>
-                    string.Equals(existing.ReleaseCandidate?.SourceId, "rutor", StringComparison.OrdinalIgnoreCase)
-                    && (string.Equals(existing.ReleaseCandidate?.Id, candidate.Id, StringComparison.Ordinal)
-                        || (titleKey.Length > 0 && GetTitleKey(existing.Name) == titleKey)))
-                    ?? _steamFeaturedGames?.FirstOrDefault(existing =>
-                        string.Equals(existing.ReleaseCandidate?.Id, candidate.Id, StringComparison.Ordinal));
-
-                if (card == null)
-                {
-                    card = new GameCardViewModel(candidate, _gameManager.GetInstallation(candidate.Id),
-                        _gameManager, _gameLauncher, _settingsService, _searchAggregator, _artworkService, _notifications);
-                }
-
-                if (match.Release.VersionType == GameVersionType.Portable
-                    && card.ReleaseCandidate?.VersionType != GameVersionType.Portable)
-                {
-                    card.ApplyPreferredRelease(match.Release);
-                }
-
-                card.ApplySteamArtwork(match.SteamGame.CoverUrl, match.SteamGame.BannerUrl);
-                if (!featuredCards.Contains(card))
-                    featuredCards.Add(card);
-            }
-
-            if (featuredCards.Count == 0)
-            {
-                // Steam featured is unavailable (offline or no matches): keep the
-                // current carousel instead of replacing it with the fallback slide.
-                if (_steamFeaturedGames is { Count: > 0 })
-                    return;
-
-                _steamFeaturedGames = null;
-                RefreshFeaturedGames();
-                return;
-            }
-
-            _steamFeaturedGames = featuredCards;
-            ApplyFeaturedGames(_steamFeaturedGames, FeaturedGame?.Id);
-        }
-
-        private void SchedulePortableVersionLookups(IEnumerable<GameCardViewModel> cards)
-        {
-            foreach (var card in cards)
-            {
-                if (card.ReleaseCandidate is not GameReleaseCandidate release
-                    || !string.Equals(release.SourceId, "rutor", StringComparison.OrdinalIgnoreCase)
-                    || release.VersionType == GameVersionType.Portable)
-                    continue;
-
-                var titleKey = GetTitleKey(card.Name);
-                if (titleKey.Length == 0 || !_portableVersionLookups.Add(titleKey))
-                    continue;
-
-                _ = ResolvePortableVersionAsync(card);
-            }
-        }
-
-        private async Task ResolvePortableVersionAsync(GameCardViewModel card)
-        {
-            await _portableVersionLookupGate.WaitAsync().ConfigureAwait(false);
-            try
-            {
-                var installPath = string.IsNullOrWhiteSpace(_settingsService.Settings.DefaultInstallPath)
-                    ? PathHelper.DefaultLibraryPath
-                    : _settingsService.Settings.DefaultInstallPath;
-                var result = await _searchAggregator.FindAndSelectBestVersionAsync(card.Name, installPath)
-                    .ConfigureAwait(false);
-                var preferredRelease = result.SelectedCandidate;
-                if (preferredRelease?.VersionType != GameVersionType.Portable
-                    || !string.Equals(preferredRelease.SourceId, "rutor", StringComparison.OrdinalIgnoreCase))
-                    return;
-
-                System.Windows.Application.Current?.Dispatcher?.Invoke(() =>
-                {
-                    if (!AllGameCards.Contains(card) || card.IsInstalled || card.IsDownloading || card.IsPaused
-                        || card.ReleaseCandidate?.VersionType == GameVersionType.Portable)
-                        return;
-
-                    card.ApplyPreferredRelease(preferredRelease);
-                    RefreshCatalogIndexes();
-                    RefreshCatalogView(resetDisplayed: false);
-                });
-            }
-            catch (Exception ex)
-            {
-                AppLog.Debug("MainViewModel.PortableLookup", $"Could not resolve a portable version: {ex.Message}");
-            }
-            finally
-            {
-                _portableVersionLookupGate.Release();
-            }
-        }
-
-        private static bool IsPreferredTrendingRelease(GameCardViewModel candidate, GameCardViewModel current)
-        {
-            var candidateRelease = candidate.ReleaseCandidate!;
-            var currentRelease = current.ReleaseCandidate!;
-            var candidatePortable = candidateRelease.VersionType == GameVersionType.Portable;
-            var currentPortable = currentRelease.VersionType == GameVersionType.Portable;
-            if (candidatePortable != currentPortable)
-                return candidatePortable;
-            if (candidateRelease.SourcePriority != currentRelease.SourcePriority)
-                return candidateRelease.SourcePriority < currentRelease.SourcePriority;
-            if (candidateRelease.Seeders != currentRelease.Seeders)
-                return candidateRelease.Seeders > currentRelease.Seeders;
-
-            return candidateRelease.PublishDate.GetValueOrDefault(DateTime.MinValue)
-                > currentRelease.PublishDate.GetValueOrDefault(DateTime.MinValue);
-        }
-
-        private void ChangeFeaturedGame(int offset, bool resetAutoTimer)
-        {
-            if (_featuredGames.Count < 2)
-                return;
-
-            _featuredGameIndex = (_featuredGameIndex + offset + _featuredGames.Count) % _featuredGames.Count;
-            UpdateFeaturedIndicatorState();
-            FeaturedGame = _featuredGames[_featuredGameIndex];
-            if (FeaturedGame != null)
-                _ = FeaturedGame.EnsureArtworkLoadedAsync(requireBanner: true, priority: ArtworkPriority.Visible);
-
-            if (resetAutoTimer)
-                RestartFeaturedTimer();
-        }
-
-        private void SelectFeaturedGame(object? parameter)
-        {
-            if (parameter is not int index || index < 0 || index >= _featuredGames.Count
-                || index == _featuredGameIndex)
-                return;
-
-            _featuredGameIndex = index;
-            UpdateFeaturedIndicatorState();
-            FeaturedGame = _featuredGames[_featuredGameIndex];
-            if (FeaturedGame != null)
-                _ = FeaturedGame.EnsureArtworkLoadedAsync(requireBanner: true, priority: ArtworkPriority.Visible);
-            RestartFeaturedTimer();
-        }
-
-        private void UpdateFeaturedIndicatorState()
-        {
-            foreach (var indicator in FeaturedSlideIndicators)
-                indicator.IsActive = indicator.Index == _featuredGameIndex;
-        }
-
-        private void RestartFeaturedTimer()
-        {
-            _featuredTimer.Stop();
-            UpdateFeaturedTimerState();
-        }
-
-        private void UpdateFeaturedTimerState()
-        {
-            if (CurrentView == "Home" && _featuredGames.Count > 1)
-                _featuredTimer.Start();
-            else
-                _featuredTimer.Stop();
         }
 
         private void ShowSurpriseGame()
@@ -1065,12 +851,23 @@ namespace Vellum.App.ViewModels
         {
             try
             {
-                var shortcut = WindowsShortcutReader.Read(shortcutPath);
+                await ImportExternalAsync(WindowsShortcutReader.Read(shortcutPath), Path.GetFileNameWithoutExtension(shortcutPath));
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show(ex.Message, LocalizationManager.GetString("LibraryAddShortcut"));
+            }
+        }
+
+        private async Task ImportExternalAsync(WindowsShortcutInfo shortcut, string displayName)
+        {
+            try
+            {
                 var identity = Path.GetFullPath(shortcut.TargetPath).ToUpperInvariant()
                     + "\n" + shortcut.Arguments;
                 var id = "shortcut_" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity)))[..16]
                     .ToLowerInvariant();
-                var displayName = Path.GetFileNameWithoutExtension(shortcutPath);
+
 
                 if (AllGameCards.Any(card => string.Equals(card.Id, id, StringComparison.OrdinalIgnoreCase)))
                 {
@@ -1104,9 +901,11 @@ namespace Vellum.App.ViewModels
 
                 _gameManager.TrackInstallation(installation);
                 await _gameManager.SaveLibraryAsync();
-                AllGameCards.Add(new GameCardViewModel(
+                var card = new GameCardViewModel(
                     definition, installation, _gameManager, _gameLauncher,
-                    _settingsService, _searchAggregator, _artworkService, _notifications));
+                    _settingsService, _searchAggregator, _artworkService, _notifications, isLibraryRecoveryEntry: true);
+                AllGameCards.Add(card);
+                if (!card.IsInLibrary) card.SetLibraryMembership(true);
                 RefreshViews();
             }
             catch (Exception ex)
@@ -1227,7 +1026,7 @@ namespace Vellum.App.ViewModels
                     .Where(installation => (installation.State is InstallState.Installed or InstallState.UpdateAvailable)
                         && !knownGameIds.Contains(installation.GameId)
                         && Directory.Exists(installation.InstallPath))
-                    .GroupBy(installation => Path.GetFullPath(installation.InstallPath), StringComparer.OrdinalIgnoreCase)
+                    .GroupBy(installation => installation.IsExternalShortcut ? installation.GameId : Path.GetFullPath(installation.InstallPath), StringComparer.OrdinalIgnoreCase)
                     .Select(group => group
                         .OrderByDescending(installation => installation.InstalledAt)
                         .ThenByDescending(installation => installation.InstalledSizeBytes)
@@ -1349,13 +1148,13 @@ namespace Vellum.App.ViewModels
 
             var builtInTitleKeys = new HashSet<string>(AllGameCards
                 .Where(card => card.ReleaseCandidate == null)
-                .Select(card => GetTitleKey(card.Name)));
+                .Select(card => card.TitleKey));
             var existingSourceTitleKeys = new HashSet<string>(AllGameCards
                 .Where(card => card.ReleaseCandidate != null)
-                .Select(card => $"{card.ReleaseCandidate!.SourceId}|{GetTitleKey(card.Name)}"));
+                .Select(card => $"{card.ReleaseCandidate!.SourceId}|{card.TitleKey}"));
             var installedTitleKeys = new HashSet<string>(AllGameCards
                 .Where(card => card.IsInstalled)
-                .Select(card => GetTitleKey(card.Name)));
+                .Select(card => card.TitleKey));
             var existingIds = new HashSet<string>(AllGameCards.Select(card => card.Id));
             var cardsToAdd = new List<GameCardViewModel>();
 
@@ -1462,7 +1261,7 @@ namespace Vellum.App.ViewModels
                         if (existingIds.Contains(cand.Id))
                             continue;
 
-                        var existingCard = AllGameCards.FirstOrDefault(card => GetTitleKey(card.Name) == key);
+                        var existingCard = AllGameCards.FirstOrDefault(card => card.TitleKey == key);
                         if (existingCard != null)
                         {
                             var currentRelease = existingCard.ReleaseCandidate;
@@ -1520,7 +1319,7 @@ namespace Vellum.App.ViewModels
 
             foreach (var card in AllGameCards)
             {
-                var titleKey = GetTitleKey(card.Name);
+                var titleKey = card.TitleKey;
                 if (titleKey.Length == 0)
                     continue;
 
@@ -1568,19 +1367,7 @@ namespace Vellum.App.ViewModels
                 > currentRelease.PublishDate.GetValueOrDefault(DateTime.MinValue);
         }
 
-        // Suffixes that are stripped before deduplication so that e.g.
-        // "Call of Duty: Modern Warfare 4" and "Call of Duty: Modern Warfare 4 Campaign"
-        // are treated as the same game in the trending section.
-        private static readonly System.Text.RegularExpressions.Regex _titleSuffixRx =
-            new(@"\b(campaign|prologue|epilogue|chapter\s*\d*|part\s*\d*|episode\s*\d*|remastered|remake|definitive\s*edition|complete\s*edition|gold\s*edition|goty|game\s*of\s*the\s*year)$",
-                System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
-
-        private static string GetTitleKey(string title)
-        {
-            // Strip common game-mode/edition suffixes so near-duplicate titles group together.
-            var stripped = _titleSuffixRx.Replace(title.Trim(), string.Empty).Trim();
-            return new string(stripped.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
-        }
+        private static string GetTitleKey(string title) => GameTitleKey.Normalize(title);
 
         public void LoadMoreDisplayedCatalogGames()
         {
@@ -1598,32 +1385,24 @@ namespace Vellum.App.ViewModels
 
         private void RefreshCatalogView(bool resetDisplayed = true)
         {
+            _catalogView.Refresh();
+            SyncDisplayedCatalog(resetDisplayed);
+        }
+
+        private void SyncDisplayedCatalog(bool resetDisplayed)
+        {
             var displayedCount = resetDisplayed
                 ? InitialCatalogCardCount
                 : Math.Max(_displayedCatalogCardCount, InitialCatalogCardCount);
 
-            _catalogView.Refresh();
             _filteredCatalogCards.Clear();
             _filteredCatalogCards.AddRange(_catalogView.Cast<GameCardViewModel>());
             _displayedCatalogCardCount = Math.Min(displayedCount, _filteredCatalogCards.Count);
-            var displayedCards = _filteredCatalogCards.Take(_displayedCatalogCardCount).ToList();
-            bool hasChanged = DisplayedCatalogGames.Count != displayedCards.Count;
-            if (!hasChanged)
-            {
-                for (int i = 0; i < displayedCards.Count; i++)
-                {
-                    if (!ReferenceEquals(DisplayedCatalogGames[i], displayedCards[i]))
-                    {
-                        hasChanged = true;
-                        break;
-                    }
-                }
-            }
 
-            if (hasChanged)
-            {
-                DisplayedCatalogGames.SyncTo(displayedCards);
-            }
+            var displayedCards = _filteredCatalogCards
+                .Take(_displayedCatalogCardCount)
+                .ToList();
+            DisplayedCatalogGames.SyncTo(displayedCards);
         }
 
         public void SetVisibleArtworkCards(IReadOnlyList<GameCardViewModel> cards)
@@ -1641,7 +1420,7 @@ namespace Vellum.App.ViewModels
 
         private bool FilterCatalog(object obj)
         {
-            if (obj is not GameCardViewModel card || card.IsLibraryRecoveryEntry) return false;
+            if (obj is not GameCardViewModel card || card.IsLibraryRecoveryEntry || !MatchesSelection(card)) return false;
 
             if (!string.IsNullOrWhiteSpace(SearchQuery))
             {
@@ -1651,7 +1430,7 @@ namespace Vellum.App.ViewModels
                         (!string.IsNullOrEmpty(card.ReleaseCandidate.AltTitle) && GameSearchQueryMatcher.MatchesTitleCharacters(q, card.ReleaseCandidate.AltTitle))
                         || (!string.IsNullOrEmpty(card.ReleaseCandidate.RawTitle) && GameSearchQueryMatcher.MatchesTitleCharacters(q, card.ReleaseCandidate.RawTitle))
                     ));
-                var onlineSearchMatch = _onlineSearchResultTitleKeys.Contains(GetTitleKey(card.Name))
+                var onlineSearchMatch = _onlineSearchResultTitleKeys.Contains(card.TitleKey)
                     || (card.ReleaseCandidate != null && !string.IsNullOrEmpty(card.ReleaseCandidate.AltTitle) && _onlineSearchResultTitleKeys.Contains(GetTitleKey(card.ReleaseCandidate.AltTitle)));
                 if (!nameMatch && !onlineSearchMatch)
                 {
@@ -1662,7 +1441,7 @@ namespace Vellum.App.ViewModels
             if (string.IsNullOrWhiteSpace(SearchQuery)
                 && SelectedDiscoveryTab == TopDownloadsTab
                 && card.ReleaseCandidate == null
-                && _rutorTitleKeys.Contains(GetTitleKey(card.Name)))
+                && _rutorTitleKeys.Contains(card.TitleKey))
             {
                 return false;
             }
@@ -1680,7 +1459,7 @@ namespace Vellum.App.ViewModels
 
             if (card.ReleaseCandidate != null)
             {
-                var titleKey = GetTitleKey(card.Name);
+                var titleKey = card.TitleKey;
                 if (string.IsNullOrWhiteSpace(SearchQuery)
                     && SelectedDiscoveryTab != TrendingTab
                     && SelectedDiscoveryTab != TopDownloadsTab
@@ -1706,8 +1485,7 @@ namespace Vellum.App.ViewModels
 
         private bool FilterLibrary(object obj)
         {
-            if (!FilterSidebarLibrary(obj)) return false;
-            var card = (GameCardViewModel)obj;
+            if (obj is not GameCardViewModel card || !MatchesLibrarySearch(card)) return false;
 
             return LibraryFilter switch
             {
@@ -1919,6 +1697,7 @@ namespace Vellum.App.ViewModels
 
             foreach (var card in currentCards.Except(_observedDownloadCards))
             {
+                card.Player = this;
                 card.PropertyChanged += OnDownloadCardPropertyChanged;
                 _observedDownloadCards.Add(card);
             }
@@ -2035,15 +1814,6 @@ namespace Vellum.App.ViewModels
                     _libraryView.SortDescriptions.Add(new SortDescription(nameof(GameCardViewModel.Name), ListSortDirection.Ascending));
                     break;
             }
-        }
-
-        private void OnGameExited(object? sender, GameRunStatus status)
-        {
-            System.Windows.Application.Current?.Dispatcher?.Invoke(() =>
-            {
-                var card = AllGameCards.FirstOrDefault(c => c.Id == status.GameId);
-                card?.NotifyRunningChanged();
-            });
         }
 
         private void OnInstallationStateChanged(object? sender, GameInstallation installation)

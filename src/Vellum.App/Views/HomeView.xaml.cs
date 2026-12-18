@@ -45,6 +45,7 @@ namespace Vellum.App.Views
             _artworkWaitTimer.Tick += (_, _) => TryBeginFeaturedTransition();
             _visibleArtworkTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
             _visibleArtworkTimer.Tick += VisibleArtworkTimer_Tick;
+            CatalogWindow.ItemsSource = _windowCards;
             DataContextChanged += HomeView_DataContextChanged;
             FeaturedIndicatorItems.LayoutUpdated += (_, _) =>
             {
@@ -65,7 +66,10 @@ namespace Vellum.App.Views
             IsVisibleChanged += (_, e) =>
             {
                 if (e.NewValue is true)
+                {
+                    QueueWindowUpdate();
                     ScheduleVisibleArtworkUpdate(CatalogScrollViewer);
+                }
             };
             Unloaded += (_, _) => _visibleArtworkTimer.Stop();
         }
@@ -74,6 +78,7 @@ namespace Vellum.App.Views
         {
             if (_viewModel != null)
             {
+                _viewModel.DisplayedCatalogGames.CollectionChanged -= CatalogChanged;
                 _viewModel.PropertyChanged -= ViewModel_PropertyChanged;
                 _viewModel.FeaturedGameChanging -= ViewModel_FeaturedGameChanging;
             }
@@ -82,6 +87,8 @@ namespace Vellum.App.Views
             UpdateFeaturedText(_viewModel?.FeaturedGame);
             if (_viewModel != null)
             {
+                _viewModel.DisplayedCatalogGames.CollectionChanged += CatalogChanged;
+                QueueWindowUpdate();
                 _viewModel.PropertyChanged += ViewModel_PropertyChanged;
                 _viewModel.FeaturedGameChanging += ViewModel_FeaturedGameChanging;
             }
@@ -599,6 +606,35 @@ namespace Vellum.App.Views
             }
         }
 
+        // The hero, filters and cards share one scroll bar. Spacers preserve the
+        // extent while a small pool of containers follows the visible rows.
+        private readonly BulkObservableCollection<GameCardViewModel> _windowCards = new();
+        private int _columns = 1;
+        private bool _windowPending;
+        private void CatalogChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs args)
+            => QueueWindowUpdate();
+
+        private void QueueWindowUpdate()
+        {
+            if (_windowPending) return;
+            _windowPending = true;
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+            {
+                _windowPending = false;
+                if (_viewModel == null || !IsLoaded || !IsVisible) return;
+                const double height = 320;
+                var cards = _viewModel.DisplayedCatalogGames;
+                var rows = (cards.Count + _columns - 1) / _columns;
+                var offset = -CatalogRegion.TranslatePoint(new Point(), CatalogScrollViewer).Y;
+                var visible = Math.Max(1, (int)Math.Ceiling(CatalogScrollViewer.ViewportHeight / height));
+                var first = Math.Clamp((int)Math.Floor(offset / height) - 2, 0, Math.Max(0, rows - visible - 5));
+                var last = Math.Min(rows, first + visible + 5);
+                RowsAbove.Height = first * height;
+                RowsBelow.Height = (rows - last) * height;
+                _windowCards.SyncTo(cards.Skip(first * _columns).Take((last - first) * _columns).ToList());
+            }));
+        }
+
         private void UpdateCatalogCardWidth()
         {
             const double maxCardWidth = 320;
@@ -626,7 +662,12 @@ namespace Vellum.App.Views
                 maxCardWidth,
                 (availableWidth - columns * cardGap) / columns);
 
-            SetValue(CatalogCardWidthProperty, Math.Max(220, cardWidth));
+            FeaturedHero.Height = Math.Clamp(ActualHeight - 446, 204, 294);
+            _columns = columns;
+            var width = Math.Max(220, Math.Floor(cardWidth));
+            SetValue(CatalogCardWidthProperty, width);
+            CatalogWindow.Width = (width + cardGap) * columns;
+            QueueWindowUpdate();
         }
 
         private void CatalogScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
@@ -650,6 +691,8 @@ namespace Vellum.App.Views
             if (sender is not ScrollViewer scrollViewer)
                 return;
 
+            if (e.OriginalSource != scrollViewer) return;
+            QueueWindowUpdate();
             if (e.ViewportWidthChange != 0)
                 UpdateCatalogCardWidth();
 

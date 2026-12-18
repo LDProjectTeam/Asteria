@@ -1319,7 +1319,7 @@ public sealed class SteamArtworkService : IGameArtworkService
 				{
 					return null;
 				}
-				string temporary = basePath + ".download";
+				string temporary = Path.Combine(_cacheDirectory, Guid.NewGuid().ToString("N") + ".download");
 				try
 				{
 					await using (Stream source = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(continueOnCapturedContext: false))

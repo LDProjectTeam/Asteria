@@ -62,6 +62,46 @@
         </Style>
 
         <!-- ── Buttons ─────────────────────────────────────────────────────── -->
+        <Style x:Key="RemovalOption" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Box" Margin="0,0,8,0" Padding="12,10" Background="{DynamicResource CardBgBrush}"
+                                BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" CornerRadius="8">
+                            <DockPanel>
+                                <Grid Width="14" Height="14" Margin="0,2,9,0" VerticalAlignment="Top">
+                                    <Ellipse Stroke="{TemplateBinding Foreground}"/>
+                                    <Ellipse x:Name="Dot" Fill="{DynamicResource AccentBrush}" Margin="3" Visibility="Hidden"/>
+                                </Grid>
+                                <StackPanel>
+                                    <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{TemplateBinding Tag}" Margin="0,4,0,0" FontSize="11.5" LineHeight="16"
+                                               FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="{DynamicResource SurfaceRaisedBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="Dot" Property="Visibility" Value="Visible"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Box" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="GhostButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}" />
 
         <Style x:Key="HeroActionButtonStyle" TargetType="Button" BasedOn="{StaticResource GhostButtonStyle}">
@@ -143,30 +183,33 @@
             </Setter>
         </Style>
 
-        <Style x:Key="TabButtonStyle" TargetType="Button">
+        <Style x:Key="DetailsTabStyle" TargetType="RadioButton">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource VellumFocusVisualStyle}" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="FontSize" Value="13.5" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Padding" Value="18,10" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Height" Value="42" />
+            <Setter Property="Margin" Value="0,0,24,0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="8"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              RecognizesAccessKey="True" Margin="0,0,0,2" />
+                            <Border x:Name="Indicator" Height="2" CornerRadius="1" VerticalAlignment="Bottom"
+                                    Background="{DynamicResource AccentBrush}" Visibility="Hidden" />
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource CardBgHoverBrush}" />
-                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                <Setter TargetName="Indicator" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Opacity" Value="0.75" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

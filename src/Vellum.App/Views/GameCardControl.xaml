@@ -4,11 +4,11 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Vellum.App.ViewModels"
+             xmlns:views="clr-namespace:Vellum.App.Views"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:GameCardViewModel}">
 
-    <Border Background="{StaticResource CardBgBrush}"
-            BorderBrush="{StaticResource BorderBrush}"
+    <Border x:Name="CardShell"
             BorderThickness="1"
             CornerRadius="12"
             Margin="0"
@@ -37,7 +37,7 @@
             </Grid.RowDefinitions>
 
             <!-- 1. Cover Image Area -->
-            <Grid Grid.Row="0" Height="{Binding ArtworkHeight, RelativeSource={RelativeSource AncestorType=UserControl}}">
+            <Grid Grid.Row="0" ClipToBounds="True" Height="{Binding ArtworkHeight, RelativeSource={RelativeSource AncestorType=UserControl}}">
                 <!-- Fallback Gradient Background -->
                 <Border>
                     <Border.Background>
@@ -59,8 +59,38 @@
                 <Image Source="{Binding CoverUrl, Converter={StaticResource StringToImage}, ConverterParameter=Card}"
                        Stretch="UniformToFill"
                        HorizontalAlignment="Center"
-                       VerticalAlignment="Center" />
-
+                       VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                    <Image.RenderTransform><ScaleTransform /></Image.RenderTransform>
+                    <Image.Style>
+                        <Style TargetType="Image">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsMouseOver, ElementName=CardShell}" Value="True">
+                                    <DataTrigger.EnterActions>
+                                        <BeginStoryboard><Storyboard>
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1.04" Duration="0:0:0.18"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1.04" Duration="0:0:0.18"/>
+                                        </Storyboard></BeginStoryboard>
+                                    </DataTrigger.EnterActions>
+                                    <DataTrigger.ExitActions>
+                                        <BeginStoryboard><Storyboard>
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.16"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.16"/>
+                                        </Storyboard></BeginStoryboard>
+                                    </DataTrigger.ExitActions>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Image.Style>
+                </Image>
+                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Background="#CD101014" CornerRadius="6"
+                        Padding="7" Margin="8" Visibility="{Binding IsInLibrary, Converter={StaticResource BoolToVis}}"
+                        ToolTip="{DynamicResource LibraryMember}">
+                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE73E;" FontSize="13" Foreground="#94E2B3"/>
+                </Border>
+                <Border Background="#CD101014" Margin="8" CornerRadius="5" Padding="6,2" VerticalAlignment="Bottom"
+                        HorizontalAlignment="Left" Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding Played}" FontSize="11" Foreground="White" ToolTip="{DynamicResource PlayerTime}"/>
+                </Border>
                 <!-- Status is shown only when it means something; an uninstalled
                      game is the default state on the catalogue. -->
                 <Border HorizontalAlignment="Right"
@@ -167,17 +197,13 @@
 
                     <!-- Control Buttons -->
                     <Grid>
-                        <!-- 1. Install button (Not installed or Error) -->
-                        <Button Content="{DynamicResource CardInstall}"
-                                Command="{Binding InstallCommand}"
-                                Height="32"
-                                FontSize="12"
-                                Padding="0"
-                                Visibility="{Binding IsInstalled, Converter={StaticResource InverseBoolToVis}}"
-                                HorizontalAlignment="Stretch">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
+                        <DockPanel>
+                            <DockPanel.Style>
+                                <Style TargetType="DockPanel">
                                     <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsInstalled}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding IsDownloading}" Value="True">
                                             <Setter Property="Visibility" Value="Collapsed" />
                                         </DataTrigger>
@@ -186,8 +212,25 @@
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </Button.Style>
-                        </Button>
+                            </DockPanel.Style>
+                            <Button DockPanel.Dock="Right" Height="32" Width="30" Margin="4,0,0,0" Padding="0"
+                                    Command="{Binding UninstallCommand}" ToolTip="{DynamicResource LibraryManage}"
+                                    AutomationProperties.Name="{DynamicResource LibraryManage}">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource DangerButtonStyle}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=views:LibraryView}, Path=IsVisible, FallbackValue=False}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74D;"/>
+                            </Button>
+                            <Button Content="{Binding PrimaryActionText}" Command="{Binding InstallCommand}"
+                                    Style="{StaticResource PrimaryButtonStyle}" Height="32" FontSize="12" Padding="0"/>
+                        </DockPanel>
 
                         <!-- 2. Downloading controls: Pause -->
                         <Button Content="{DynamicResource DownloadPause}"
@@ -261,7 +304,7 @@
                                 </Button>
 
                                 <!-- Uninstall -->
-                                <Button ToolTip="{DynamicResource CardUninstall}"
+                                <Button ToolTip="{DynamicResource LibraryManage}"
                                         Height="32" Width="30"
                                         Style="{StaticResource DangerButtonStyle}"
                                         Command="{Binding UninstallCommand}"

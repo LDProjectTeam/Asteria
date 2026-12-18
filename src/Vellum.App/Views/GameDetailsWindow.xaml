@@ -12,7 +12,7 @@
         MinHeight="600"
         WindowStartupLocation="CenterOwner"
         WindowStyle="None"
-        ResizeMode="CanResizeWithGrip"
+        ResizeMode="CanResize"
         Background="{DynamicResource BgDarkBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI"
@@ -26,11 +26,10 @@
         <shell:WindowChrome CaptionHeight="44"
                             ResizeBorderThickness="8"
                             GlassFrameThickness="0"
-                            CornerRadius="0"
                             UseAeroCaptionButtons="False" />
     </shell:WindowChrome.WindowChrome>
 
-<Window.Resources>
+    <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/Vellum;component/Views/GameDetailsResources.xaml" />
@@ -42,9 +41,16 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="44" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="68" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
+        <Grid Grid.Row="1" ClipToBounds="True" IsHitTestVisible="False" Opacity="0.13">
+            <Image Source="{Binding HeroImageUrl, Converter={StaticResource StringToImage}, ConverterParameter=Card}"
+                   Stretch="UniformToFill" Margin="-36">
+                <Image.Effect><BlurEffect Radius="32" RenderingBias="Performance" /></Image.Effect>
+            </Image>
+        </Grid>
         <!-- ══ Title bar ════════════════════════════════════════════════════ -->
         <Border Grid.Row="0" Background="{StaticResource SidebarBgBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1"
                 MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
@@ -70,7 +76,7 @@
         </Border>
 
         <!-- ══ Body ═════════════════════════════════════════════════════════ -->
-        <ScrollViewer Grid.Row="1"
+        <ScrollViewer x:Name="DetailsBody" Grid.Row="1"
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled"
                       PanningMode="VerticalOnly"
@@ -374,65 +380,36 @@
                 </Border>
 
                 <!-- ── Tabs ───────────────────────────────────────────────── -->
-                <Grid Margin="0,18,0,0">
+                <Grid Margin="0,10,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Background="{StaticResource SidebarBgBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0"
-                            CornerRadius="11" Padding="4">
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="{DynamicResource GameDetailsTabOverview}"
-                                    Command="{Binding SelectOverviewTabCommand}">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource TabButtonStyle}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsOverviewTabSelected}" Value="True">
-                                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-                                                <Setter Property="Background" Value="{StaticResource CardBgHoverBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <Button Content="{DynamicResource GameDetailsTabSpecs}"
-                                    Command="{Binding SelectSpecsTabCommand}">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource TabButtonStyle}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsSpecsTabSelected}" Value="True">
-                                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-                                                <Setter Property="Background" Value="{StaticResource CardBgHoverBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <Button Content="{DynamicResource GameDetailsTabStorage}"
-                                    Command="{Binding SelectStorageTabCommand}">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource TabButtonStyle}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsStorageTabSelected}" Value="True">
-                                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-                                                <Setter Property="Background" Value="{StaticResource CardBgHoverBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                        </StackPanel>
-                    </Border>
+                    <Border Grid.ColumnSpan="2" Height="1" VerticalAlignment="Bottom"
+                            Background="{DynamicResource BorderBrush}" IsHitTestVisible="False" />
+                    <StackPanel Orientation="Horizontal" KeyboardNavigation.DirectionalNavigation="Cycle">
+                        <RadioButton Content="{DynamicResource GameDetailsTabOverview}"
+                                     Style="{StaticResource DetailsTabStyle}"
+                                     IsChecked="{Binding IsOverviewTabSelected, Mode=OneWay}"
+                                     Command="{Binding SelectOverviewTabCommand}" />
+                        <RadioButton Content="{DynamicResource GameDetailsTabSpecs}"
+                                     Style="{StaticResource DetailsTabStyle}"
+                                     IsChecked="{Binding IsSpecsTabSelected, Mode=OneWay}"
+                                     Command="{Binding SelectSpecsTabCommand}" />
+                        <RadioButton Content="{DynamicResource GameDetailsTabStorage}"
+                                     Style="{StaticResource DetailsTabStyle}"
+                                     IsChecked="{Binding IsStorageTabSelected, Mode=OneWay}"
+                                     Command="{Binding SelectStorageTabCommand}" />
+                    </StackPanel>
 
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
-                                VerticalAlignment="Center">
+                    <DockPanel Grid.Column="1" HorizontalAlignment="Right" Margin="12,0,0,0" VerticalAlignment="Center">
                         <ProgressBar Width="54" Height="3" IsIndeterminate="True" Margin="0,0,10,0"
                                      Background="{StaticResource BorderBrush}" Foreground="{DynamicResource AccentBrush}"
                                      Visibility="{Binding IsSteamLoading, Converter={StaticResource BoolToVis}}" />
                         <TextBlock Text="{Binding SteamStatusText}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"
                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="320" />
-                    </StackPanel>
+                    </DockPanel>
                 </Grid>
 
                 <!-- ══ Tab: Overview ════════════════════════════════════════ -->
@@ -447,22 +424,86 @@
         </ScrollViewer>
 
         <!-- ══ Footer ═══════════════════════════════════════════════════════ -->
-        <Border Grid.Row="2" Background="{StaticResource SidebarBgBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
-            <Grid Margin="24,0">
+        <Border Grid.Row="2" x:Name="RemovalPanel" Visibility="Collapsed" Padding="20,16,12,14"
+                Background="{StaticResource SidebarBgBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+            <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
+            <StackPanel>
+                <DockPanel Margin="0,0,8,12">
+                    <TextBlock Text="{DynamicResource LibraryManage}" Style="{StaticResource SectionTitleStyle}" Margin="0,0,14,0"/>
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                </DockPanel>
+                <UniformGrid Rows="1">
+                    <RadioButton x:Name="LibraryOnly" GroupName="Removal" Style="{StaticResource RemovalOption}"
+                                 Content="{DynamicResource LibraryOnly}" Tag="{DynamicResource LibraryOnlyHint}" Checked="Removal_Checked"/>
+                    <RadioButton x:Name="DeviceOnly" GroupName="Removal" Style="{StaticResource RemovalOption}"
+                                 IsEnabled="{Binding Game.CanRemoveFiles}" Content="{DynamicResource LibraryDevice}"
+                                 Tag="{DynamicResource LibraryDeviceHint}" Checked="Removal_Checked"/>
+                    <RadioButton x:Name="Both" GroupName="Removal" Style="{StaticResource RemovalOption}"
+                                 IsEnabled="{Binding Game.CanRemoveFiles}" Content="{DynamicResource LibraryBoth}"
+                                 Tag="{DynamicResource LibraryBothHint}" Checked="Removal_Checked"/>
+                </UniformGrid>
+                <DockPanel Margin="0,14,8,0">
+                    <Button x:Name="ConfirmRemoval" DockPanel.Dock="Right" Height="36" Padding="16,0" Click="ConfirmRemoval_Click"
+                            Style="{StaticResource DangerButtonStyle}"/>
+                    <Button DockPanel.Dock="Right" Height="36" Padding="16,0" Margin="8,0,8,0" Content="{DynamicResource InstallCancel}"
+                            Style="{StaticResource GhostButtonStyle}" Click="CancelRemoval_Click"/>
+                    <TextBlock x:Name="RemovalHint" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                </DockPanel>
+            </StackPanel>
+        </Border>
+
+        <Border x:Name="Footer" Height="68" Grid.Row="3" Background="{StaticResource SidebarBgBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+            <Grid Margin="16,0,22,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-
-                <!-- Notification / hint -->
-                <Grid Grid.Column="0" VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextSecondaryBrush}" MaxWidth="360" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="  •  " FontSize="12" Foreground="#3D4656" />
-                        <TextBlock Text="{Binding BuildTypeDisplay}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" />
-                    </StackPanel>
-
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="LibraryButton" Style="{StaticResource GhostButtonStyle}" Height="42" Padding="16,0"
+                            IsEnabled="{Binding Game.CanManageLibrary}" Click="Library_Click" RenderTransformOrigin="0.5,0.5">
+                        <Button.RenderTransform><ScaleTransform/></Button.RenderTransform>
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding Game.IsInLibrary, Converter={StaticResource InverseBoolToVis}}">
+                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE710;" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource LibraryAddGame}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding Game.IsInLibrary, Converter={StaticResource BoolToVis}}">
+                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE73E;" Foreground="#94E2B3" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource LibraryMember}"/>
+                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE70E;" FontSize="10" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Button>
+                    <Button Content="&#xE74D;" ToolTip="{DynamicResource LibraryManage}" AutomationProperties.Name="{DynamicResource LibraryManage}"
+                            Margin="8,0,0,0" IsEnabled="{Binding Game.CanRemoveFiles}" Click="ManageDevice_Click">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding Game.IsInLibrary}" Value="False"/>
+                                            <Condition Binding="{Binding IsInstalled}" Value="True"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource IconButtonStyle}" Content="&#xE8C8;"
+                            ToolTip="{DynamicResource GameDetailsCopyAll}" AutomationProperties.Name="{DynamicResource GameDetailsCopyAll}"
+                            Command="{Binding CopySummaryCommand}" />
+                    <Button Style="{StaticResource PrimaryCtaStyle}" MinWidth="176" Margin="12,0,0,0"
+                            Command="{Binding PrimaryActionCommand}" Content="{Binding PrimaryActionLabel}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+        <Grid Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,12" IsHitTestVisible="False">
                     <Border HorizontalAlignment="Left" VerticalAlignment="Center"
                             Background="{StaticResource CardBgBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0"
                             CornerRadius="5" Padding="12,6"
@@ -495,30 +536,7 @@
                                        Foreground="#A7F3D0" VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
-                </Grid>
-
-                <!-- Actions -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Style="{StaticResource GhostButtonStyle}" Height="42" MinWidth="150"
-                            Command="{Binding CopySummaryCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" FontSize="12"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="{DynamicResource GameDetailsCopyAll}" Margin="8,0,0,0"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-
-                    <Button Style="{StaticResource GhostButtonStyle}" Height="42" MinWidth="104"
-                            Margin="10,0,0,0" Command="{Binding CloseCommand}"
-                            Content="{DynamicResource GameDetailsClose}" />
-
-                    <Button Style="{StaticResource PrimaryCtaStyle}" MinWidth="210" Margin="14,0,0,0"
-                            Command="{Binding PrimaryActionCommand}"
-                            Content="{Binding PrimaryActionLabel}" />
-                </StackPanel>
-            </Grid>
-        </Border>
+        </Grid>
     </Grid>
 </Window>
 

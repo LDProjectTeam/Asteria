@@ -247,7 +247,7 @@ namespace Vellum.App.ViewModels
                 var candidate = _candidate ?? _game.ReleaseCandidate;
                 var ignored = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                 {
-                    "Новинки", "Каталог Vellum", "Vellum Catalog",
+                    "CategoryNewReleases", "Новинки", "РќРѕРІРёРЅРєРё", "Каталог Vellum", "Vellum Catalog",
                     "Portable", "Repack", "Installer", "Archive", "Unknown",
                     "Portable + Repack", "Repack + Portable"
                 };
@@ -261,13 +261,8 @@ namespace Vellum.App.ViewModels
                 {
                     if (string.IsNullOrWhiteSpace(category) || ignored.Contains(category))
                         continue;
-                    var localized = category switch
-                    {
-                        "CategoryNewReleases" => LocalizationManager.GetString("CategoryNewReleases"),
-                        _ => category
-                    };
-                    if (!fallback.Contains(localized, StringComparer.OrdinalIgnoreCase))
-                        fallback.Add(localized);
+                    if (!fallback.Contains(category, StringComparer.OrdinalIgnoreCase))
+                        fallback.Add(category);
                 }
 
                 return fallback;
@@ -539,6 +534,10 @@ namespace Vellum.App.ViewModels
                                     && Uri.TryCreate(SteamStoreUrl, UriKind.Absolute, out var uri)
                                     && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 
+        public string ComputerSummary => ComputerSpecs.Summary;
+        private string ComparedFolder => _game.IsInstalled ? _game.Installation.InstallPath : _installPath;
+        public string MinimumComparison => ComputerSpecs.Compare(MinimumRequirementsDisplay, ComparedFolder);
+        public string RecommendedComparison => ComputerSpecs.Compare(RecommendedRequirementsDisplay, ComparedFolder);
         public string MinimumRequirementsDisplay => _steamMetadata?.MinimumRequirements ?? string.Empty;
 
         public string RecommendedRequirementsDisplay => _steamMetadata?.RecommendedRequirements ?? string.Empty;
@@ -1250,6 +1249,7 @@ namespace Vellum.App.ViewModels
                 if (result.Metadata != null)
                 {
                     _steamMetadata = result.Metadata;
+                    _game.Player?.RememberMetadata(_game, result.Metadata);
                     _steamState = SteamLoadState.Loaded;
                 }
                 else
@@ -1548,6 +1548,8 @@ namespace Vellum.App.ViewModels
             OnPropertyChanged(nameof(HasSteamMetacritic));
             OnPropertyChanged(nameof(SteamStoreUrl));
             OnPropertyChanged(nameof(CanOpenSteam));
+            OnPropertyChanged(nameof(MinimumComparison));
+            OnPropertyChanged(nameof(RecommendedComparison));
             OnPropertyChanged(nameof(MinimumRequirementsDisplay));
             OnPropertyChanged(nameof(RecommendedRequirementsDisplay));
             OnPropertyChanged(nameof(HasSteamRequirements));

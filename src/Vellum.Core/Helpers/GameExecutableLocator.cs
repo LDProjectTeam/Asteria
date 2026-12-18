@@ -13,7 +13,11 @@ namespace Vellum.Core.Helpers
 
             try
             {
-                return Directory.GetFiles(installPath, "*.exe", SearchOption.AllDirectories)
+                return Directory.EnumerateFiles(installPath, "*.exe", new EnumerationOptions
+                {
+                    RecurseSubdirectories = true, IgnoreInaccessible = true,
+                    AttributesToSkip = FileAttributes.ReparsePoint, MaxRecursionDepth = 12
+                })
                     .Where(path => !IsInstallerOrUtility(Path.GetFileNameWithoutExtension(path)))
                     .OrderBy(path => string.Equals(Path.GetDirectoryName(path), installPath,
                         StringComparison.OrdinalIgnoreCase) ? 0 : 1)

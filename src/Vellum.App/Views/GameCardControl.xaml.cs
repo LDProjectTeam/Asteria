@@ -30,11 +30,28 @@ namespace Vellum.App.Views
             _artworkRetryTimer.Tick += ArtworkRetryTimer_Tick;
             Loaded += GameCardControl_Loaded;
             Unloaded += GameCardControl_Unloaded;
+            DataContextChanged += GameCardControl_DataContextChanged;
         }
 
         private void GameCardControl_Loaded(object sender, RoutedEventArgs e)
         {
             EnsureCardWidth();
+            TryLoadArtworkIfVisible();
+        }
+
+        private void GameCardControl_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            // Catalog cards are recycled between filters by replacing the item in the
+            // same container. Reset the per-game artwork state and start loading the
+            // cover for the new game right away.
+            _prefetchStarted = false;
+            _retryIntervalSeconds = 2;
+            _artworkRetryTimer.Stop();
+            _artworkRetryTimer.Interval = TimeSpan.FromSeconds(2);
+
+            if (!IsLoaded || e.NewValue is not GameCardViewModel)
+                return;
+
             TryLoadArtworkIfVisible();
         }
 

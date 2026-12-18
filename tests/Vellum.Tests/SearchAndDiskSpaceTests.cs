@@ -293,9 +293,62 @@ namespace Vellum.Tests
         [Fact]
         public async Task RutorGameSource_Search_ReturnsReleasesForCallOfDuty()
         {
-            var rutor = new RutorGameSource(new System.Net.Http.HttpClient(), NullLogger<RutorGameSource>.Instance, _normalizer);
+            var handler = new SearchResponse();
+            using var http = new System.Net.Http.HttpClient(handler);
+            var rutor = new RutorGameSource(http, NullLogger<RutorGameSource>.Instance, _normalizer);
             var results = await rutor.SearchAsync("call of duty");
-            Assert.NotEmpty(results);
+            Assert.Contains("call%20of%20duty", handler.LastUrl, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal("Call of Duty", Assert.Single(results).CleanTitle);
+        }
+
+        [Fact]
+        public async Task SearchDoesNotCacheFailedRequests()
+        {
+            var handler = new SearchResponse { Offline = true };
+            using var http = new System.Net.Http.HttpClient(handler);
+            var source = new RutorGameSource(http, NullLogger<RutorGameSource>.Instance, _normalizer);
+            Assert.Empty(await source.SearchAsync("call of duty"));
+            handler.Offline = false;
+            Assert.Single(await source.SearchAsync("call of duty"));
+        }
+
+        private sealed class LiveSearchFactAttribute : FactAttribute
+        {
+            public LiveSearchFactAttribute()
+            {
+                if (Environment.GetEnvironmentVariable("VELLUM_RUN_LIVE_SEARCH") != "1")
+                    Skip = "Requires access to the live search service (VELLUM_RUN_LIVE_SEARCH=1).";
+            }
+        }
+
+        [LiveSearchFact]
+        public async Task LiveSearch_ReturnsReleasesForCallOfDuty()
+        {
+            using var http = new System.Net.Http.HttpClient();
+            var source = new RutorGameSource(http, NullLogger<RutorGameSource>.Instance, _normalizer);
+            Assert.NotEmpty(await source.SearchAsync("call of duty"));
+        }
+
+        private sealed class SearchResponse : System.Net.Http.HttpMessageHandler
+        {
+            public bool Offline { get; set; }
+            public string LastUrl { get; private set; } = "";
+            protected override Task<System.Net.Http.HttpResponseMessage> SendAsync(
+                System.Net.Http.HttpRequestMessage request, CancellationToken token)
+            {
+                if (Offline) throw new System.Net.Http.HttpRequestException();
+                LastUrl = request.RequestUri!.AbsoluteUri;
+                return Task.FromResult(new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                {
+                    Content = new System.Net.Http.StringContent("""
+                        <div id="index"><table><tr>
+                        <td><a href="/torrent/12345">Call of Duty [Portable]</a>
+                        <a href="magnet:?xt=urn:btih:0123456789ABCDEF">magnet</a></td>
+                        <td>1.2 GB</td><td><span class="green">24</span></td>
+                        </tr></table></div>
+                        """, System.Text.Encoding.UTF8, "text/html")
+                });
+            }
         }
 
         private sealed class StaticGameSource : IGameSource

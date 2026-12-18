@@ -102,6 +102,15 @@ namespace Vellum.App.Views
                 return;
             }
 
+            if (_viewModel.ShowList)
+            {
+                var first = Math.Max(0, (int)(LibraryScrollViewer.VerticalOffset / 80) - 1);
+                var count = (int)Math.Ceiling(LibraryScrollViewer.ViewportHeight / 80) + 3;
+                _viewModel.SetVisibleArtworkCards(_viewModel.LibraryDisplay.Cast<GameCardViewModel>()
+                    .Skip(first).Take(count).ToList());
+                _visibleArtworkTimer.Stop();
+                return;
+            }
             var visibleCards = new List<GameCardViewModel>();
             var nearbyCards = new List<(double Distance, GameCardControl Card)>();
             CollectArtworkCards(LibraryScrollViewer, LibraryScrollViewer, visibleCards, nearbyCards);

@@ -108,7 +108,8 @@ namespace Vellum.Core.Helpers
                     // Fall through and convert.
                 }
 
-                using var source = SKBitmap.Decode(sourcePath);
+                using var input = File.OpenRead(sourcePath);
+                using var source = SKBitmap.Decode(input);
                 if (source == null || source.Width <= 0 || source.Height <= 0)
                     return null;
 

@@ -210,10 +210,7 @@
                     <!-- Sorting -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
                                 Margin="16,0,0,0">
-                        <TextBlock Text="{DynamicResource LibrarySortLabel}"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                   FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <ComboBox Width="215" Height="40" SelectedValuePath="Tag"
+                        <ComboBox ToolTip="{DynamicResource LibrarySortLabel}" AutomationProperties.Name="{DynamicResource LibrarySortLabel}" Width="200" Height="40" SelectedValuePath="Tag"
                                   SelectedValue="{Binding LibrarySortBy}"
                                   Style="{StaticResource ModernComboBox}">
                             <ComboBoxItem Tag="Name" Content="{DynamicResource SettingsSortName}" />
@@ -226,12 +223,14 @@
                         </ComboBox>
                     </StackPanel>
 
-                    <Button Grid.Column="2"
-                            Content="{DynamicResource LibraryAddShortcut}"
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <Button Margin="8,0,0,0" Content="{DynamicResource PlayerScan}" Command="{Binding DiscoverCommand}" Style="{StaticResource SecondaryButtonStyle}" Height="40" Padding="10,0"/>
+                        <Button Content="{DynamicResource LibraryAddShortcut}"
                             ToolTip="{DynamicResource LibraryShortcutDropHint}"
                             Style="{StaticResource SecondaryButtonStyle}"
-                            Height="40" Padding="14,0" Margin="12,0,0,0"
+                            Height="40" Padding="14,0" Margin="6,0,0,0"
                             Command="{Binding ImportShortcutCommand}" />
+                    </StackPanel>
                 </Grid>
 
                 <Grid Grid.Row="1" Margin="0,12,0,0">
@@ -318,17 +317,13 @@
                         </Button>
                     </WrapPanel>
 
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
-                                Margin="12,0,0,0" IsHitTestVisible="False">
-                        <Viewbox Width="12" Height="12" Margin="0,0,6,0">
-                            <Path Data="M10,13 A5,5 0 0 0 17.54,13.54 L20.54,10.54 A5,5 0 0 0 13.47,3.47 L11.75,5.18 M14,11 A5,5 0 0 0 6.46,10.46 L3.46,13.46 A5,5 0 0 0 10.53,20.53 L12.24,18.82"
-                                  Fill="Transparent" Stroke="{StaticResource SlateMutedBrush}"
-                                  StrokeThickness="1.8" StrokeLineJoin="Round"
-                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                        </Viewbox>
-                        <TextBlock Text="{DynamicResource LibraryDropHintShort}"
-                                   Foreground="{StaticResource SlateMutedBrush}"
-                                   FontSize="11" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button ToolTip="{Binding LayoutLabel}" AutomationProperties.Name="{Binding LayoutLabel}" Command="{Binding LayoutCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="8,5">
+                            <Grid>
+                                <TextBlock Text="☷" FontSize="15" Visibility="{Binding ShowGrid, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock Text="▦" FontSize="15" Visibility="{Binding ShowList, Converter={StaticResource BoolToVis}}"/>
+                            </Grid>
+                        </Button>
                     </StackPanel>
                 </Grid>
             </Grid>
@@ -340,7 +335,8 @@
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled"
                           ScrollChanged="LibraryScrollViewer_ScrollChanged">
-                <ItemsControl ItemsSource="{Binding LibraryGames}" Margin="0,0,0,12">
+                <StackPanel>
+                <ItemsControl ItemsSource="{Binding LibraryDisplay}" Margin="0,0,0,12" Visibility="{Binding ShowGrid, Converter={StaticResource BoolToVis}}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <WrapPanel Orientation="Horizontal" />
@@ -353,6 +349,40 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <ItemsControl ItemsSource="{Binding LibraryDisplay}" Visibility="{Binding ShowList, Converter={StaticResource BoolToVis}}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource CardBgBrush}" CornerRadius="10" Padding="8" Margin="0,0,0,6">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Height="34" Width="34" Margin="6,0,0,0" Padding="0"
+                                            Command="{Binding UninstallCommand}" ToolTip="{DynamicResource LibraryManage}"
+                                            AutomationProperties.Name="{DynamicResource LibraryManage}" Style="{StaticResource SecondaryButtonStyle}">
+                                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74D;"/>
+                                    </Button>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButtonStyle}" Height="34" MinWidth="108" Padding="10,4"
+                                            Content="{Binding PrimaryActionText}" Command="{Binding PrimaryActionCommand}"/>
+                                    <Button DockPanel.Dock="Left" HorizontalContentAlignment="Left" Background="Transparent" Command="{Binding OpenDetailsCommand}" Cursor="Hand">
+                                        <Button.Template><ControlTemplate TargetType="Button"><Border Background="Transparent"><ContentPresenter VerticalAlignment="Center"/></Border></ControlTemplate></Button.Template>
+                                        <DockPanel Margin="0,0,14,0">
+                                            <Border DockPanel.Dock="Left" Width="105" Height="58" Margin="0,0,14,0" Background="{StaticResource SurfaceRaisedBrush}" CornerRadius="6">
+                                                <Grid>
+                                                    <TextBlock Text="V" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="20"
+                                                               Foreground="{StaticResource TextMutedBrush}" Visibility="{Binding HasCoverArtwork, Converter={StaticResource InverseBoolToVis}}"/>
+                                                    <Image Stretch="UniformToFill" Source="{Binding CoverUrl, Converter={StaticResource StringToImage}, ConverterParameter=Card}"/>
+                                                </Grid>
+                                            </Border>
+                                            <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                            <TextBlock TextTrimming="CharacterEllipsis" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" Text="{Binding ListDescription}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                </StackPanel>
             </ScrollViewer>
 
             <!-- Library is genuinely empty -->

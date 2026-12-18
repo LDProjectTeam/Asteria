@@ -118,6 +118,26 @@
                             </StackPanel>
                         </Border>
 
+                        <Border Style="{StaticResource PanelCardStyle}" Margin="0,14,0,0"
+                                Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource PlayerTime}" Style="{StaticResource SpecLabelStyle}"/>
+                                <TextBlock Text="{Binding Game.PlayHistoryDisplay}" Style="{StaticResource SpecValueStyle}" Margin="0,4,0,14"/>
+                                <TextBlock Style="{StaticResource SectionTitleStyle}" Text="{DynamicResource PlayerSaves}"/>
+                                <TextBlock Text="{DynamicResource PlayerBackupInfo}" TextWrapping="Wrap" Margin="0,6,0,10"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" LineHeight="18"/>
+                                <TextBlock Text="{Binding Game.SaveFolder}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <WrapPanel>
+                                    <Button Style="{StaticResource GhostButtonStyle}" Content="{DynamicResource PlayerFolder}"
+                                            Click="ChooseFolder_Click" Margin="0,8,8,0" Padding="12,8"/>
+                                    <Button Style="{StaticResource GhostButtonStyle}" Content="{DynamicResource PlayerBackup}"
+                                            Click="Backup_Click" Margin="0,8,8,0" Padding="12,8"/>
+                                    <Button Style="{StaticResource GhostButtonStyle}" Content="{DynamicResource PlayerRestore}"
+                                            Click="Restore_Click" Margin="0,8,0,0" Padding="12,8"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
                         <!-- Progress -->
                         <Border Style="{StaticResource PanelCardStyle}" Margin="0,14,0,0"
                                 Visibility="{Binding ShowProgress, Converter={StaticResource BoolToVis}}">

@@ -23,8 +23,10 @@ namespace Vellum.Core.Services
     {
         private const int ResultsPerPage = 100;
         private static readonly TimeSpan PositiveSearchCacheDuration = TimeSpan.FromMinutes(2);
+        private static readonly TimeSpan PositiveBrowseCacheDuration = TimeSpan.FromMinutes(2);
         private static readonly TimeSpan EmptySearchCacheDuration = TimeSpan.FromSeconds(15);
         private readonly ConcurrentDictionary<string, SearchCacheEntry> _searchCache = new(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, SearchCacheEntry> _browseCache = new(StringComparer.Ordinal);
         private readonly HttpClient _http;
         private readonly ILogger<RutorGameSource> _logger;
         private readonly ITitleNormalizer _normalizer;
@@ -134,12 +136,12 @@ namespace Vellum.Core.Services
                     using var response = await _http.SendAsync(
                         request,
                         HttpCompletionOption.ResponseHeadersRead,
-                        ct);
+                        ct).ConfigureAwait(false);
 
                     if (!response.IsSuccessStatusCode)
                         continue;
 
-                    var html = await ReadHtmlAsync(response.Content, ct);
+                    var html = await ReadHtmlAsync(response.Content, ct).ConfigureAwait(false);
 
                     var candidates = ParseRutorHtml(html, mirror);
 
@@ -155,7 +157,7 @@ namespace Vellum.Core.Services
                         return candidates;
                     }
                 }
-                catch (OperationCanceledException)
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
                     throw;
                 }
@@ -169,7 +171,7 @@ namespace Vellum.Core.Services
             }
 
             ct.ThrowIfCancellationRequested();
-            CacheSearchResults(cacheKey, results);
+            // Do not cache an outage or an unrecognized response as a valid empty search.
             return results;
         }
 
@@ -187,6 +189,14 @@ namespace Vellum.Core.Services
                 GameBrowseOrder.MostDownloaded => 4,
                 _ => throw new ArgumentOutOfRangeException(nameof(order))
             };
+            var cacheKey = $"{sort}|{page}";
+            if (_browseCache.TryGetValue(cacheKey, out var cached))
+            {
+                if (cached.ExpiresAtUtc > DateTime.UtcNow)
+                    return CloneCandidates(cached.Candidates);
+
+                _browseCache.TryRemove(cacheKey, out _);
+            }
 
             foreach (var mirror in GetOrderedMirrors())
             {
@@ -202,18 +212,24 @@ namespace Vellum.Core.Services
                         "AppleWebKit/537.36 (KHTML, like Gecko) " +
                         "Chrome/120.0.0.0 Safari/537.36");
 
+                    // Stay off the caller's UI thread while the page is downloaded and
+                    // parsed: tab switches call this from the dispatcher, and parsing a
+                    // full browse page there stalled the whole window.
                     using var response = await _http.SendAsync(
                         request,
                         HttpCompletionOption.ResponseHeadersRead,
-                        ct);
+                        ct).ConfigureAwait(false);
                     if (!response.IsSuccessStatusCode)
                         continue;
 
-                    var html = await ReadHtmlAsync(response.Content, ct);
+                    var html = await ReadHtmlAsync(response.Content, ct).ConfigureAwait(false);
                     var results = ParseRutorHtml(html, mirror);
                     _preferredMirror = mirror;
                     if (results.Count > 0)
+                    {
+                        CacheBrowsePage(cacheKey, results);
                         return results;
+                    }
                 }
                 catch (OperationCanceledException)
                 {
@@ -229,7 +245,28 @@ namespace Vellum.Core.Services
                 }
             }
 
+            CacheBrowsePage(cacheKey, Array.Empty<GameReleaseCandidate>());
             return Array.Empty<GameReleaseCandidate>();
+        }
+
+        private void CacheBrowsePage(string cacheKey, IReadOnlyList<GameReleaseCandidate> candidates)
+        {
+            var now = DateTime.UtcNow;
+            if (_browseCache.Count >= 32)
+            {
+                foreach (var entry in _browseCache)
+                {
+                    if (entry.Value.ExpiresAtUtc <= now || _browseCache.Count >= 64)
+                        _browseCache.TryRemove(entry.Key, out _);
+                }
+            }
+
+            var lifetime = candidates.Count > 0
+                ? PositiveBrowseCacheDuration
+                : EmptySearchCacheDuration;
+            _browseCache[cacheKey] = new SearchCacheEntry(
+                candidates.Count > 0 ? CloneCandidates(candidates) : candidates,
+                now.Add(lifetime));
         }
 
         public async Task<IReadOnlyList<GameReleaseCandidate>> GetLatestGamesAsync(
@@ -262,12 +299,12 @@ namespace Vellum.Core.Services
                         using var response = await _http.SendAsync(
                             request,
                             HttpCompletionOption.ResponseHeadersRead,
-                            ct);
+                            ct).ConfigureAwait(false);
 
                         if (!response.IsSuccessStatusCode)
                             break;
 
-                        var html = await ReadHtmlAsync(response.Content, ct);
+                        var html = await ReadHtmlAsync(response.Content, ct).ConfigureAwait(false);
                         var pageResults = ParseRutorHtml(html, mirror);
                         _preferredMirror = mirror;
 
@@ -377,7 +414,7 @@ namespace Vellum.Core.Services
             HttpContent content,
             CancellationToken ct = default)
         {
-            var bytes = await content.ReadAsByteArrayAsync(ct);
+            var bytes = await content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
 
             var charset = content.Headers.ContentType?.CharSet;
 

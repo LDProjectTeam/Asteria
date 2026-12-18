@@ -280,6 +280,8 @@
                             <StackPanel>
                                 <TextBlock Style="{StaticResource SectionTitleStyle}"
                                            Text="{DynamicResource GameDetailsSectionRequirements}" />
+                                <TextBlock Text="{DynamicResource PlayerComputer}" Style="{StaticResource CapsLabelStyle}" Margin="0,14,0,5"/>
+                                <TextBlock Text="{Binding ComputerSummary}" TextWrapping="Wrap" Foreground="{StaticResource TextPrimaryBrush}" />
                                 <Grid Margin="0,14,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -290,6 +292,7 @@
                                                 Visibility="{Binding HasMinimumRequirements, Converter={StaticResource BoolToVis}}">
                                         <TextBlock Style="{StaticResource CapsLabelStyle}"
                                                    Text="{DynamicResource GameDetailsMinimumRequirements}" />
+                                        <TextBlock Text="{Binding MinimumComparison}" FontSize="12" Margin="0,7,0,0" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap"/>
                                         <TextBlock Text="{Binding MinimumRequirementsDisplay}" Margin="0,7,0,0"
                                                    FontSize="12" LineHeight="18" Foreground="#AEBACB"
                                                    TextWrapping="Wrap" />
@@ -298,6 +301,7 @@
                                                 Visibility="{Binding HasRecommendedRequirements, Converter={StaticResource BoolToVis}}">
                                         <TextBlock Style="{StaticResource CapsLabelStyle}"
                                                    Text="{DynamicResource GameDetailsRecommendedRequirements}" />
+                                        <TextBlock Text="{Binding RecommendedComparison}" FontSize="12" Margin="0,7,0,0" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap"/>
                                         <TextBlock Text="{Binding RecommendedRequirementsDisplay}" Margin="0,7,0,0"
                                                    FontSize="12" LineHeight="18" Foreground="#AEBACB"
                                                    TextWrapping="Wrap" />
