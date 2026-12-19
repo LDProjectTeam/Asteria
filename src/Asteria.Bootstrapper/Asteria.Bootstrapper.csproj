@@ -10,19 +10,18 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>1.0.88</Version>
+    <Version>1.0.89</Version>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
-    <ApplicationIcon>..\Asteria.App\Assets\ASTERIA_shell.ico</ApplicationIcon>
+    <ApplicationIcon>..\Asteria.App\Assets\ASTERIA_icon_light.ico</ApplicationIcon>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>
     <Resource Include="..\Asteria.App\Assets\ASTERIA_icon_light.ico" Link="Assets\ASTERIA_icon_light.ico" />
-    <Resource Include="..\Asteria.App\Assets\ASTERIA_shell.ico" Link="Assets\ASTERIA_shell.ico" />
     <ProjectReference Include="..\Asteria.Core\Asteria.Core.csproj" />
   </ItemGroup>
 
