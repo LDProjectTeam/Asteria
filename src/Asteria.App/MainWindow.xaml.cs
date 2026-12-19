@@ -28,7 +28,7 @@ namespace Asteria.App
         private bool _minimizedByGameLaunch;
         private bool _isShuttingDown;
         private readonly ITaskbarProgressService _taskbarProgress;
-        private readonly WindowIconRefresher _windowIconRefresher = new();
+        private Uri? _trayIconUri;
         private long _lastActivationTicks;
 
         [DllImport("user32.dll")]
@@ -41,13 +41,6 @@ namespace Asteria.App
             ITaskbarProgressService taskbarProgress)
         {
             InitializeComponent();
-            // Select the tray's physical pixel size directly from the ICO at the system DPI.
-            const int SmCxSmIcon = 49;
-            int size = GetSystemMetrics(SmCxSmIcon);
-            var iconUri = new Uri("/Asteria;component/Assets/ASTERIA_icon_light.ico", UriKind.Relative);
-            using (var stream = Application.GetResourceStream(iconUri).Stream)
-                TrayIcon.Icon = new System.Drawing.Icon(stream, size, size);
-
             TrayIcon.LeftClickCommand = new RelayCommand(ShowFromTray);
             TrayIcon.DoubleClickCommand = new RelayCommand(ShowFromTray);
             PreviewKeyDown += MainWindow_PreviewKeyDown;
@@ -55,6 +48,8 @@ namespace Asteria.App
             _settingsService = settingsService;
             _gameLauncher = gameLauncher;
             _taskbarProgress = taskbarProgress;
+            RefreshWindowsIcons();
+            _viewModel.SettingsVM.PropertyChanged += OnIconSettingChanged;
             DataContext = _viewModel;
             _viewModel.PropertyChanged += (_, args) =>
             {
@@ -162,7 +157,7 @@ namespace Asteria.App
             {
                 _taskbarProgress.Reset();
                 _taskbarProgress.Dispose();
-                _windowIconRefresher.Dispose();
+                _viewModel.SettingsVM.PropertyChanged -= OnIconSettingChanged;
                 TrayIcon.Visibility = Visibility.Collapsed;
                 TrayIcon.Icon?.Dispose();
                 Application.Current?.Shutdown();
@@ -172,10 +167,6 @@ namespace Asteria.App
             {
                 try
                 {
-                    // Refresh the taskbar icon once the button exists: Windows may
-                    // otherwise keep the icon cached from before the update.
-                    _windowIconRefresher.Apply(this);
-
                     await _viewModel.InitializeAsync();
 
                     // Show first-run wizard if this is the first launch or library path is not set
@@ -243,9 +234,39 @@ namespace Asteria.App
             Activate();
         }
 
-        /// <summary>Обрабатывает запрос от второго экземпляра лаунчера: показать окно.</summary>
+        private void OnIconSettingChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+        {
+            if (args.PropertyName is nameof(SettingsViewModel.TaskbarIconColor) or nameof(SettingsViewModel.UseLegacyIcon))
+                RefreshWindowsIcons();
+        }
+
+        private void RefreshWindowsIcons()
+        {
+            if (_isShuttingDown)
+                return;
+
+            var settings = _viewModel.SettingsVM;
+            var uri = WindowIconRefresher.Apply(settings.TaskbarIconColor, settings.UseLegacyIcon);
+            const int SmCxSmIcon = 49;
+            var size = GetSystemMetrics(SmCxSmIcon);
+            var previous = TrayIcon.Icon;
+            if (_trayIconUri == uri && previous?.Width == size)
+                return;
+
+            using var stream = Application.GetResourceStream(uri).Stream;
+            TrayIcon.Icon = new System.Drawing.Icon(stream, size, size);
+            if (_trayIconUri != uri)
+                LauncherShortcuts.ApplyIcon(System.IO.Path.GetFileName(uri.LocalPath));
+            _trayIconUri = uri;
+            previous?.Dispose();
+        }
+
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
+            const int WmSettingChange = 0x001A, WmThemeChanged = 0x031A, WmDpiChanged = 0x02E0;
+            if (msg is WmSettingChange or WmThemeChanged or WmDpiChanged)
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(RefreshWindowsIcons));
+
             if (msg == SingleInstanceSignal.ActivateMessage)
             {
                 handled = true;

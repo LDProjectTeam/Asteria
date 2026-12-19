@@ -10,18 +10,22 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>1.0.91</Version>
+    <Version>1.0.92</Version>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
-    <ApplicationIcon>..\Asteria.App\Assets\ASTERIA_icon_light.ico</ApplicationIcon>
+    <ApplicationIcon>..\Asteria.App\Assets\ASTERIA_taskbar.ico</ApplicationIcon>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\Asteria.App\Controls\AsteriaIcon.cs" Link="Controls\AsteriaIcon.cs" />
+    <Compile Include="..\Asteria.App\Services\WindowIconRefresher.cs" Link="Services\WindowIconRefresher.cs" />
     <Resource Include="..\Asteria.App\Assets\ASTERIA_icon_light.ico" Link="Assets\ASTERIA_icon_light.ico" />
+    <Resource Include="..\Asteria.App\Assets\ASTERIA_taskbar.ico" Link="Assets\ASTERIA_taskbar.ico" />
+    <Resource Include="..\Asteria.App\Assets\ASTERIA_taskbar_black.ico" Link="Assets\ASTERIA_taskbar_black.ico" />
     <ProjectReference Include="..\Asteria.Core\Asteria.Core.csproj" />
   </ItemGroup>
 

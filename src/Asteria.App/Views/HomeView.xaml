@@ -846,6 +846,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <views:GameCardControl Width="{Binding CatalogCardWidth, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   ShowLibraryBadge="{Binding IsInLibrary}"
                                                    Height="304" Margin="0,0,8,16" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

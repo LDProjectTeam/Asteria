@@ -88,7 +88,17 @@
     <sys:String x:Key="SettingsSubtitle">Управляйте библиотекой, сетью и источниками игр</sys:String>
     <sys:String x:Key="SettingsLauncherVersionFormat">Версия лаунчера {0}</sys:String>
     <sys:String x:Key="SettingsAppearanceTitle">Оформление и интерфейс</sys:String>
-    <sys:String x:Key="SettingsAppearanceSubtitle">Язык лаунчера и цветовая палитра элементов</sys:String>
+    <sys:String x:Key="SettingsAppearanceSubtitle">Язык, значок в Windows и цвет акцента</sys:String>
+    <sys:String x:Key="SettingsIconStyleTitle">Значок Asteria</sys:String>
+    <sys:String x:Key="SettingsIconStyleHint">Выбор применяется в лаунчере, на ярлыках, панели задач и в трее.</sys:String>
+    <sys:String x:Key="SettingsIconModern">Новый</sys:String>
+    <sys:String x:Key="SettingsIconModernHint">Без фона · по умолчанию</sys:String>
+    <sys:String x:Key="SettingsIconLegacyHint">Серебряный на чёрном фоне</sys:String>
+    <sys:String x:Key="SettingsTaskbarIconTitle">Цвет значка в Windows</sys:String>
+    <sys:String x:Key="SettingsTaskbarIconHint">В режиме «Авто» значок белый на тёмной панели и чёрный на светлой.</sys:String>
+    <sys:String x:Key="SettingsTaskbarIconAuto">Авто</sys:String>
+    <sys:String x:Key="SettingsTaskbarIconWhite">Белый</sys:String>
+    <sys:String x:Key="SettingsTaskbarIconBlack">Чёрный</sys:String>
     <sys:String x:Key="SettingsLanguageTitle">Язык интерфейса</sys:String>
     <sys:String x:Key="SettingsLanguageSubtitle">Выберите язык лаунчера</sys:String>
     <sys:String x:Key="SettingsAccentTitle">Цвет акцента</sys:String>
@@ -618,6 +628,10 @@
     <sys:String x:Key="PlayerAvatar">Аватар</sys:String>
     <sys:String x:Key="PlayerBackground">Фон профиля</sys:String>
     <sys:String x:Key="PlayerChoose">Выбрать изображение</sys:String>
+    <sys:String x:Key="ProfileEdit">Редактирование профиля</sys:String>
+    <sys:String x:Key="ProfileSelect">Выбрать</sys:String>
+    <sys:String x:Key="ProfileRemoveImage">Убрать изображение</sys:String>
+    <sys:String x:Key="ProfileImageError">Не удалось открыть изображение</sys:String>
     <sys:String x:Key="PlayerBackupInfo">Закрой игру и выбери папку с сохранениями. Восстановление создаёт отдельную папку и сохраняет текущий прогресс.</sys:String>
     <sys:String x:Key="PlayerFolder">Выбрать папку сохранений</sys:String>
     <sys:String x:Key="PlayerBackup">Создать ZIP-копию</sys:String>
@@ -631,7 +645,6 @@
     <sys:String x:Key="PlayerNumbers">Укажи год от 1900 до 2200 и положительный целый размер или оставь поля пустыми.</sys:String>
     <sys:String x:Key="PlayerGrid">Плитки</sys:String>
     <sys:String x:Key="PlayerRows">Список</sys:String>
-    <sys:String x:Key="PlayerSidebar">Показать или скрыть меню</sys:String>
     <sys:String x:Key="PlayerComputer">Мой компьютер</sys:String>
     <sys:String x:Key="PlayerEnough">ОЗУ достаточно</sys:String>
     <sys:String x:Key="PlayerShort">Недостаточно ОЗУ</sys:String>

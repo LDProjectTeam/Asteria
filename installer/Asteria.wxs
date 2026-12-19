@@ -15,7 +15,7 @@
     <MajorUpgrade DowngradeErrorMessage="A newer version of Asteria is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
-    <Icon Id="AsteriaIcon" SourceFile="$(var.SourceRoot)\src\Asteria.App\Assets\ASTERIA_icon_light.ico" />
+    <Icon Id="AsteriaIcon" SourceFile="$(var.SourceRoot)\src\Asteria.App\Assets\ASTERIA_taskbar.ico" />
     <Property Id="ARPPRODUCTICON" Value="AsteriaIcon" />
     <Property Id="ARPHELPLINK" Value="https://ldprojectteam.github.io/Asteria/" />
     <Property Id="ARPNOMODIFY" Value="1" />

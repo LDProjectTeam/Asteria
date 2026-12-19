@@ -93,6 +93,27 @@ namespace Asteria.Tests
         }
 
         [Fact]
+        public void LegacyIconIsOptInAndPreservesTheModernColorAcrossRestarts()
+        {
+            PathHelper.EnsureDirectory(PathHelper.AppDataDir);
+            File.WriteAllText(_settingsFilePath, "{\"TaskbarIconColor\":\"black\"}");
+            var service = new SettingsService(NullLogger<SettingsService>.Instance);
+            service.Load();
+            Assert.False(service.Settings.UseLegacyIcon);
+            Assert.Equal("auto", new AppSettings().TaskbarIconColor);
+
+            foreach (var legacy in new[] { true, false })
+            {
+                service.Settings.UseLegacyIcon = legacy;
+                service.Save();
+                service = new SettingsService(NullLogger<SettingsService>.Instance);
+                service.Load();
+                Assert.Equal(legacy, service.Settings.UseLegacyIcon);
+                Assert.Equal("black", service.Settings.TaskbarIconColor);
+            }
+        }
+
+        [Fact]
         public void Save_ThenLoad_PreservesLanguageAndManualFlag()
         {
             var service = new SettingsService(NullLogger<SettingsService>.Instance);

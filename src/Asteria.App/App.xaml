@@ -7,8 +7,6 @@
                 <ResourceDictionary Source="Themes/DarkTheme.xaml" />
                 <ResourceDictionary Source="Localization/Strings.ru.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <BitmapImage x:Key="AsteriaAppIcon"
-                         UriSource="pack://application:,,,/Asteria;component/Assets/ASTERIA_icon_light.ico" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -88,7 +88,17 @@
     <sys:String x:Key="SettingsSubtitle">Керуйте бібліотекою, мережею та джерелами ігор</sys:String>
     <sys:String x:Key="SettingsLauncherVersionFormat">Версія лаунчера {0}</sys:String>
     <sys:String x:Key="SettingsAppearanceTitle">Оформлення та інтерфейс</sys:String>
-    <sys:String x:Key="SettingsAppearanceSubtitle">Мова лаунчера та кольорова палітра елементів</sys:String>
+    <sys:String x:Key="SettingsAppearanceSubtitle">Мова, значок у Windows і колір акценту</sys:String>
+    <sys:String x:Key="SettingsIconStyleTitle">Значок Asteria</sys:String>
+    <sys:String x:Key="SettingsIconStyleHint">Вибір діє в лаунчері, на ярликах, панелі завдань і в треї.</sys:String>
+    <sys:String x:Key="SettingsIconModern">Новий</sys:String>
+    <sys:String x:Key="SettingsIconModernHint">Без тла · за замовчуванням</sys:String>
+    <sys:String x:Key="SettingsIconLegacyHint">Сріблястий на чорному тлі</sys:String>
+    <sys:String x:Key="SettingsTaskbarIconTitle">Колір значка у Windows</sys:String>
+    <sys:String x:Key="SettingsTaskbarIconHint">У режимі «Авто» значок білий на темній панелі й чорний на світлій.</sys:String>
+    <sys:String x:Key="SettingsTaskbarIconAuto">Авто</sys:String>
+    <sys:String x:Key="SettingsTaskbarIconWhite">Білий</sys:String>
+    <sys:String x:Key="SettingsTaskbarIconBlack">Чорний</sys:String>
     <sys:String x:Key="SettingsLanguageTitle">Мова інтерфейсу</sys:String>
     <sys:String x:Key="SettingsLanguageSubtitle">Виберіть мову лаунчера</sys:String>
     <sys:String x:Key="SettingsAccentTitle">Колір акценту</sys:String>
@@ -618,6 +628,10 @@
     <sys:String x:Key="PlayerAvatar">Аватар</sys:String>
     <sys:String x:Key="PlayerBackground">Тло профілю</sys:String>
     <sys:String x:Key="PlayerChoose">Вибрати зображення</sys:String>
+    <sys:String x:Key="ProfileEdit">Редагування профілю</sys:String>
+    <sys:String x:Key="ProfileSelect">Вибрати</sys:String>
+    <sys:String x:Key="ProfileRemoveImage">Прибрати зображення</sys:String>
+    <sys:String x:Key="ProfileImageError">Не вдалося відкрити зображення</sys:String>
     <sys:String x:Key="PlayerBackupInfo">Закрий гру й вибери папку зі збереженнями. Відновлення створює окрему папку й зберігає поточний прогрес.</sys:String>
     <sys:String x:Key="PlayerFolder">Вибрати папку збережень</sys:String>
     <sys:String x:Key="PlayerBackup">Створити ZIP-копію</sys:String>
@@ -631,7 +645,6 @@
     <sys:String x:Key="PlayerNumbers">Вкажи рік від 1900 до 2200 і додатний цілий розмір або залиш поля порожніми.</sys:String>
     <sys:String x:Key="PlayerGrid">Плитки</sys:String>
     <sys:String x:Key="PlayerRows">Список</sys:String>
-    <sys:String x:Key="PlayerSidebar">Показати або сховати меню</sys:String>
     <sys:String x:Key="PlayerComputer">Мій комп’ютер</sys:String>
     <sys:String x:Key="PlayerEnough">ОЗП достатньо</sys:String>
     <sys:String x:Key="PlayerShort">Недостатньо ОЗП</sys:String>

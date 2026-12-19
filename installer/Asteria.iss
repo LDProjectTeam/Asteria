@@ -1,6 +1,6 @@
 #define AppName "Asteria"
 #ifndef AppVersion
-  #define AppVersion "1.0.91"
+  #define AppVersion "1.0.92"
 #endif
 #define AppExeName "Asteria.exe"
 #define BootstrapperExeName "Bootstrapper\Asteria.Bootstrapper.exe"
@@ -23,7 +23,7 @@ DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 UninstallDisplayName={#AppName}
 UninstallDisplayIcon={app}\{#BootstrapperExeName}
-SetupIconFile=..\src\Asteria.App\Assets\ASTERIA_icon_light.ico
+SetupIconFile=..\src\Asteria.App\Assets\ASTERIA_taskbar.ico
 OutputDir={#InstallerDir}
 OutputBaseFilename=Asteria-Setup-{#AppVersion}-win-x64
 ArchitecturesAllowed=x64compatible

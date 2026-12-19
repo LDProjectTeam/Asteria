@@ -6,7 +6,7 @@
   const navigation = document.querySelector('.main-nav');
   const siteBase = new URL(document.documentElement.dataset.siteBase || './', location.href);
   const resolveSiteUrl = (value) => new URL(value, siteBase).href;
-  const DEFAULT_DOWNLOAD_VERSION = '1.0.90';
+  const DEFAULT_DOWNLOAD_VERSION = '1.0.92';
   let releaseData = null;
   let pendingDownloadDialog = false;
   let downloadDialog = null;

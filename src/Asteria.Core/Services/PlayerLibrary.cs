@@ -10,7 +10,6 @@ public sealed class PlayerLibrary
     public string Avatar { get; set; } = "";
     public string Background { get; set; } = "";
     public bool ListLayout { get; set; }
-    public bool HideSidebar { get; set; }
     public Dictionary<string, PlayerGame> Games { get; set; } = new();
 
     public static PlayerLibrary Load(string file)

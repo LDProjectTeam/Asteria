@@ -83,7 +83,8 @@
                     </Image.Style>
                 </Image>
                 <Border HorizontalAlignment="Left" VerticalAlignment="Top" Background="#CD101014" CornerRadius="6"
-                        Padding="7" Margin="8" Visibility="{Binding IsInLibrary, Converter={StaticResource BoolToVis}}"
+                        Padding="7" Margin="8"
+                        Visibility="{Binding ShowLibraryBadge, RelativeSource={RelativeSource AncestorType=views:GameCardControl}, Converter={StaticResource BoolToVis}}"
                         ToolTip="{DynamicResource LibraryMember}">
                     <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE73E;" FontSize="13" Foreground="#94E2B3"/>
                 </Border>

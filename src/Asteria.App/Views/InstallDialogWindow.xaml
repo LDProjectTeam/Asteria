@@ -4,7 +4,7 @@
         xmlns:behaviors="clr-namespace:Asteria.App.Behaviors"
         behaviors:AutoScroll.IsEnabled="True"
         Title="{DynamicResource InstallDialogTitle}"
-        Icon="{StaticResource AsteriaAppIcon}"
+        Icon="{DynamicResource AsteriaTaskbarIcon}"
         Width="520" SizeToContent="Height" MaxHeight="820"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"

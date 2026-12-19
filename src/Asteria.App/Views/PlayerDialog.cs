@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using Microsoft.Win32;
 using Asteria.App.Services;
 using Asteria.Core.Helpers;
 using Asteria.Core.Services;
@@ -75,29 +74,6 @@ internal sealed class PlayerDialog : Window
         Button("InstallCancel", () => DialogResult = false, true).IsCancel = true;
         Button(label, () => { if (validate?.Invoke() != false) DialogResult = true; }, true, true).IsDefault = true;
         return ShowDialog() == true;
-    }
-
-    public static bool Profile(PlayerLibrary player)
-    {
-        var dialog = new PlayerDialog(T("AppProfileLocal"));
-        var name = dialog.Field("PlayerName", player.DisplayName, 32);
-        TextBox ImageField(string key, string path)
-        {
-            var field = dialog.Field(key, path, 1024);
-            dialog.Button("PlayerChoose", () =>
-            {
-                var file = new OpenFileDialog { Filter = "PNG, JPEG|*.jpg;*.jpeg;*.png" };
-                if (file.ShowDialog(dialog) == true) field.Text = file.FileName;
-            });
-            return field;
-        }
-        var avatar = ImageField("PlayerAvatar", player.Avatar);
-        var backdrop = ImageField("PlayerBackground", player.Background);
-        if (!dialog.Confirm()) return false;
-        player.DisplayName = name.Text.Trim();
-        player.Avatar = avatar.Text.Trim();
-        player.Background = backdrop.Text.Trim();
-        return true;
     }
 
     public static CatalogSelection? Filters(CatalogSelection current, Func<string[]> genres,

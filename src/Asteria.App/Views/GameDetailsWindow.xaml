@@ -3,9 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:views="clr-namespace:Asteria.App.Views"
+        xmlns:controls="clr-namespace:Asteria.Controls"
         xmlns:behaviors="clr-namespace:Asteria.App.Behaviors"
         Title="{DynamicResource GameDetailsTitle}"
-        Icon="{DynamicResource AsteriaAppIcon}"
+        Icon="{DynamicResource AsteriaTaskbarIcon}"
         Width="960"
         Height="720"
         MinWidth="800"
@@ -113,7 +114,7 @@
                                 </LinearGradientBrush>
                             </Grid.Background>
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <Image Source="{DynamicResource AsteriaAppIcon}" Width="96" Height="96" />
+                                <controls:AsteriaIcon Width="96" Height="96" />
                                 <TextBlock Text="ASTERIA" FontSize="12" FontWeight="Bold" Foreground="#454545"
                                            HorizontalAlignment="Center" Margin="0,-8,0,0" />
                             </StackPanel>

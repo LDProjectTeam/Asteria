@@ -135,7 +135,6 @@ namespace Asteria.App.ViewModels
             {
                 NotifyPlayerLabels();
                 OnPropertyChanged(nameof(SectionTitle));
-                OnPropertyChanged(nameof(CurrentPageTitle));
                 OnPropertyChanged(nameof(TimeGreeting));
                 OnPropertyChanged(nameof(CatalogReleaseDateOrderLabel));
                 foreach (var gameCard in AllGameCards)
@@ -353,7 +352,6 @@ namespace Asteria.App.ViewModels
                     OnPropertyChanged(nameof(IsLibraryActive));
                     OnPropertyChanged(nameof(IsDownloadsActive));
                     OnPropertyChanged(nameof(IsSettingsActive));
-                    OnPropertyChanged(nameof(CurrentPageTitle));
                     UpdateFeaturedTimerState();
 
                     if (value == "Settings")
@@ -373,15 +371,6 @@ namespace Asteria.App.ViewModels
         public bool IsLibraryActive => CurrentView == "Library";
         public bool IsDownloadsActive => CurrentView == "Downloads";
         public bool IsSettingsActive => CurrentView == "Settings";
-
-        /// <summary>Persistent page label used by the window title strip.</summary>
-        public string CurrentPageTitle => CurrentView switch
-        {
-            "Library" => LocalizationManager.GetString("NavLibrary"),
-            "Downloads" => LocalizationManager.GetString("NavDownloads"),
-            "Settings" => LocalizationManager.GetString("NavSettings"),
-            _ => LocalizationManager.GetString("NavHome")
-        };
 
         private CancellationTokenSource? _searchDebounceCts;
         private bool _isSearchingOnline;

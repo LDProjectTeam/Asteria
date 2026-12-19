@@ -21,6 +21,11 @@ namespace Asteria.Core.Models
         /// <summary>Ключ цвета акцента: White | Emerald | Blue | Amber | Violet | Rose.</summary>
         public string AccentColor { get; set; } = "White";
 
+        public bool UseLegacyIcon { get; set; }
+
+        /// <summary>Modern Windows icon color: auto, white or black.</summary>
+        public string TaskbarIconColor { get; set; } = "auto";
+
         // --- Download ---
         /// <summary>Max download speed in bytes/sec. 0 = unlimited.</summary>
         public long MaxDownloadSpeedBps { get; set; } = 0;

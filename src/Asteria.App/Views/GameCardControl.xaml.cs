@@ -13,6 +13,9 @@ namespace Asteria.App.Views
         public static readonly DependencyProperty ArtworkHeightProperty = DependencyProperty.Register(
             nameof(ArtworkHeight), typeof(double), typeof(GameCardControl), new PropertyMetadata(180d));
 
+        public static readonly DependencyProperty ShowLibraryBadgeProperty = DependencyProperty.Register(
+            nameof(ShowLibraryBadge), typeof(bool), typeof(GameCardControl), new PropertyMetadata(false));
+
         private readonly DispatcherTimer _artworkRetryTimer;
         private int _retryIntervalSeconds = 2;
         private bool _prefetchStarted;
@@ -21,6 +24,12 @@ namespace Asteria.App.Views
         {
             get => (double)GetValue(ArtworkHeightProperty);
             set => SetValue(ArtworkHeightProperty, value);
+        }
+
+        public bool ShowLibraryBadge
+        {
+            get => (bool)GetValue(ShowLibraryBadgeProperty);
+            set => SetValue(ShowLibraryBadgeProperty, value);
         }
 
         public GameCardControl()

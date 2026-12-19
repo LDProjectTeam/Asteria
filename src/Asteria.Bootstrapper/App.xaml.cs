@@ -98,6 +98,8 @@ namespace Asteria.Bootstrapper
 
                 _settings = new SettingsService(NullLogger<SettingsService>.Instance);
                 _settings.Load();
+                global::Asteria.App.Services.WindowIconRefresher.Apply(
+                    _settings.Settings.TaskbarIconColor, _settings.Settings.UseLegacyIcon);
                 var language = !string.IsNullOrWhiteSpace(_settings.Settings.Language)
                     ? _settings.Settings.Language
                     : CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;

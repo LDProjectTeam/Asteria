@@ -13,7 +13,7 @@
     <Product>Asteria Migrator</Product>
     <Description>Moves a previous launcher installation and profile to Asteria.</Description>
     <Version>1.2.0</Version>
-    <ApplicationIcon>..\src\Asteria.App\Assets\ASTERIA_icon_light.ico</ApplicationIcon>
+    <ApplicationIcon>..\src\Asteria.App\Assets\ASTERIA_taskbar.ico</ApplicationIcon>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>

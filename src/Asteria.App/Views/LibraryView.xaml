@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:views="clr-namespace:Asteria.App.Views"
+             xmlns:controls="clr-namespace:Asteria.Controls"
              xmlns:vm="clr-namespace:Asteria.App.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:MainViewModel}">
@@ -80,69 +81,11 @@
           PreviewDrop="Library_PreviewDrop">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Page header: title plus a compact, live summary of the library. -->
-        <Grid Grid.Row="0" Margin="0,0,0,20">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                <TextBlock Text="{DynamicResource LibraryTitle}"
-                           Foreground="{StaticResource TextPrimaryBrush}"
-                           FontSize="28" FontWeight="Medium" />
-                <TextBlock Text="{DynamicResource LibrarySubtitle}"
-                           Foreground="{StaticResource TextSecondaryBrush}"
-                           FontSize="12.5" Margin="0,4,0,0" />
-            </StackPanel>
-
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
-                        HorizontalAlignment="Right" Margin="16,0,0,0">
-                <!-- Summary stays as quiet text, like the counts on the website. -->
-                <TextBlock Text="{DynamicResource LibraryStatGames}"
-                           Foreground="{StaticResource TextMutedBrush}"
-                           FontSize="12" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding LibraryTotalCount}"
-                           Foreground="{StaticResource TextPrimaryBrush}"
-                           FontFamily="Consolas"
-                           FontSize="12" Margin="7,0,0,0" VerticalAlignment="Center" />
-
-                <Border Width="1" Height="12" Margin="12,0"
-                        Background="{StaticResource BorderBrush}"
-                        Visibility="{Binding HasLibrarySize, Converter={StaticResource BoolToVis}}" />
-
-                <TextBlock Text="{DynamicResource LibraryStatSize}"
-                           Foreground="{StaticResource TextMutedBrush}"
-                           FontSize="12" VerticalAlignment="Center"
-                           Visibility="{Binding HasLibrarySize, Converter={StaticResource BoolToVis}}" />
-                <TextBlock Text="{Binding LibrarySizeText}"
-                           Foreground="{StaticResource TextPrimaryBrush}"
-                           FontFamily="Consolas"
-                           FontSize="12" Margin="7,0,0,0" VerticalAlignment="Center"
-                           Visibility="{Binding HasLibrarySize, Converter={StaticResource BoolToVis}}" />
-
-                <Border Width="1" Height="12" Margin="12,0"
-                        Background="{StaticResource BorderBrush}"
-                        Visibility="{Binding HasLibraryUpdates, Converter={StaticResource BoolToVis}}" />
-
-                <TextBlock Text="{DynamicResource LibraryStatUpdates}"
-                           Foreground="{StaticResource TextMutedBrush}"
-                           FontSize="12" VerticalAlignment="Center"
-                           Visibility="{Binding HasLibraryUpdates, Converter={StaticResource BoolToVis}}" />
-                <TextBlock Text="{Binding LibraryUpdateCount}"
-                           Foreground="{StaticResource WarningBrush}"
-                           FontFamily="Consolas"
-                           FontSize="12" Margin="7,0,0,0" VerticalAlignment="Center"
-                           Visibility="{Binding HasLibraryUpdates, Converter={StaticResource BoolToVis}}" />
-            </StackPanel>
-        </Grid>
-
         <!-- Search, filters, sorting and shortcut import. -->
-        <Border Grid.Row="1"
+        <Border Grid.Row="0"
                 Background="{StaticResource CardBgBrush}"
                 BorderBrush="{StaticResource BorderBrush}"
                 BorderThickness="1"
@@ -330,7 +273,7 @@
         </Border>
 
         <!-- Library grid and its empty / drag states. -->
-        <Grid Grid.Row="2">
+        <Grid Grid.Row="1">
             <ScrollViewer x:Name="LibraryScrollViewer"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled"
@@ -366,8 +309,8 @@
                                         <DockPanel Margin="0,0,14,0">
                                             <Border DockPanel.Dock="Left" Width="105" Height="58" Margin="0,0,14,0" Background="{StaticResource SurfaceRaisedBrush}" CornerRadius="6">
                                                 <Grid>
-                                                    <Image Source="{DynamicResource AsteriaAppIcon}" Width="32" Height="32"
-                                                           Visibility="{Binding HasCoverArtwork, Converter={StaticResource InverseBoolToVis}}"/>
+                                                    <controls:AsteriaIcon Width="32" Height="32"
+                                                                          Visibility="{Binding HasCoverArtwork, Converter={StaticResource InverseBoolToVis}}"/>
                                                     <Image Stretch="UniformToFill" Source="{Binding CoverUrl, Converter={StaticResource StringToImage}, ConverterParameter=Card}"/>
                                                 </Grid>
                                             </Border>

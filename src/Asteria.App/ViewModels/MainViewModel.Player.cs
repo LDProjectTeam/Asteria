@@ -1,7 +1,6 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using Asteria.App.Services;
 using Asteria.App.Views;
@@ -27,13 +26,11 @@ public partial class MainViewModel
 
     public RelayCommand ProfileCommand { get; private set; } = null!;
     public RelayCommand FiltersCommand { get; private set; } = null!;
-    public RelayCommand SidebarCommand { get; private set; } = null!;
     public RelayCommand LayoutCommand { get; private set; } = null!;
     public AsyncRelayCommand DiscoverCommand { get; private set; } = null!;
     public string PlayerName => string.IsNullOrWhiteSpace(_player.DisplayName) ? T("AppProfileUser") : _player.DisplayName;
     public ImageSource? AvatarSource { get; private set; }
     public ImageSource? ProfileBackdrop { get; private set; }
-    public GridLength SidebarWidth => new(_player.HideSidebar ? 0 : 256);
     public bool ShowGrid => !_player.ListLayout;
     public bool ShowList => _player.ListLayout;
     public string LayoutLabel => T(ShowList ? "PlayerGrid" : "PlayerRows");
@@ -75,12 +72,6 @@ public partial class MainViewModel
         }
 
         UpdateProfile();
-        SidebarCommand = new RelayCommand(() =>
-        {
-            _player.HideSidebar = !_player.HideSidebar;
-            OnPropertyChanged(nameof(SidebarWidth));
-            SavePlayer();
-        });
         LayoutCommand = new RelayCommand(() =>
         {
             _player.ListLayout = !_player.ListLayout;
@@ -91,9 +82,19 @@ public partial class MainViewModel
         });
         ProfileCommand = new RelayCommand(() =>
         {
-            if (!PlayerDialog.Profile(_player)) return;
-            UpdateProfile();
-            SavePlayer();
+            var dialog = new ProfileDialogWindow(_player)
+            {
+                Owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(x => x.IsActive)
+                    ?? Application.Current.MainWindow
+            };
+            if (dialog.ShowDialog() != true) return;
+
+            var previous = (_player.DisplayName, _player.Avatar, _player.Background);
+            _player.DisplayName = dialog.DisplayName;
+            _player.Avatar = dialog.Avatar.FilePath;
+            _player.Background = dialog.Backdrop.FilePath;
+            if (SavePlayer()) UpdateProfile();
+            else (_player.DisplayName, _player.Avatar, _player.Background) = previous;
         });
         FiltersCommand = new RelayCommand(() =>
         {
@@ -157,28 +158,10 @@ public partial class MainViewModel
         }
     }
 
-    private static ImageSource? ReadImage(string path, int width)
-    {
-        if (!File.Exists(path)) return null;
-        try
-        {
-            using var stream = File.OpenRead(path);
-            var bitmap = new BitmapImage();
-            bitmap.BeginInit();
-            bitmap.StreamSource = stream;
-            bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.DecodePixelWidth = width;
-            bitmap.EndInit();
-            bitmap.Freeze();
-            return bitmap;
-        }
-        catch (Exception ex) { AppLog.Warn("Player", "Profile image unavailable.", ex); return null; }
-    }
-
     private void UpdateProfile()
     {
-        AvatarSource = ReadImage(_player.Avatar, 96);
-        ProfileBackdrop = ReadImage(_player.Background, 600);
+        AvatarSource = ProfileImage.Load(_player.Avatar, 96);
+        ProfileBackdrop = ProfileImage.Load(_player.Background, 600);
         OnPropertyChanged(nameof(AvatarSource));
         OnPropertyChanged(nameof(ProfileBackdrop));
         OnPropertyChanged(nameof(PlayerName));

@@ -422,6 +422,33 @@ namespace Asteria.App.ViewModels
             }
         }
 
+        private bool _useLegacyIcon;
+        public bool UseLegacyIcon
+        {
+            get => _useLegacyIcon;
+            set
+            {
+                if (SetProperty(ref _useLegacyIcon, value))
+                {
+                    OnPropertyChanged(nameof(UseModernIcon));
+                    AutoSaveIfReady();
+                }
+            }
+        }
+
+        public bool UseModernIcon
+        {
+            get => !UseLegacyIcon;
+            set => UseLegacyIcon = !value;
+        }
+
+        private string _taskbarIconColor = "auto";
+        public string TaskbarIconColor
+        {
+            get => _taskbarIconColor;
+            set => SetPropertyAndSave(ref _taskbarIconColor, value is "white" or "black" ? value : "auto");
+        }
+
         private bool _minimizeToTray = true;
         public bool MinimizeToTray
         {
@@ -635,6 +662,8 @@ namespace Asteria.App.ViewModels
                 PreferPortable = s.PreferPortable;
                 AskInstallFolderOnEachInstall = s.AskInstallFolderOnEachInstall;
                 SelectedAccent = s.AccentColor;
+                UseLegacyIcon = s.UseLegacyIcon;
+                TaskbarIconColor = s.TaskbarIconColor;
 
                 var language = s.IsLanguageManuallySelected && (s.Language is "ru" or "uk" or "en")
                     ? s.Language
@@ -978,6 +1007,8 @@ namespace Asteria.App.ViewModels
             s.PreferPortable = PreferPortable;
             s.AskInstallFolderOnEachInstall = AskInstallFolderOnEachInstall;
             s.AccentColor = SelectedAccent;
+            s.UseLegacyIcon = UseLegacyIcon;
+            s.TaskbarIconColor = TaskbarIconColor;
             s.Language = SelectedLanguage;
             s.IsLanguageManuallySelected = true;
 

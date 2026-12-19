@@ -64,8 +64,6 @@ namespace Asteria.GameDetailsVerifier
             {
                 Source = new Uri("pack://application:,,,/Asteria;component/Localization/Strings.ru.xaml", UriKind.Absolute)
             });
-            app.Resources["AsteriaAppIcon"] =
-                new BitmapImage(new Uri("pack://application:,,,/Asteria;component/Assets/ASTERIA_icon_light.ico"));
             LocalizationManager.SetLanguage("ru");
 
             Directory.CreateDirectory(ShotRoot);

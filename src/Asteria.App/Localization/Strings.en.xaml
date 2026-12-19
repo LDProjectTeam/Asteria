@@ -88,7 +88,17 @@
     <sys:String x:Key="SettingsSubtitle">Manage your library, network, and game sources</sys:String>
     <sys:String x:Key="SettingsLauncherVersionFormat">Launcher version {0}</sys:String>
     <sys:String x:Key="SettingsAppearanceTitle">Appearance and interface</sys:String>
-    <sys:String x:Key="SettingsAppearanceSubtitle">Launcher language and interface accent palette</sys:String>
+    <sys:String x:Key="SettingsAppearanceSubtitle">Language, Windows icon and accent color</sys:String>
+    <sys:String x:Key="SettingsIconStyleTitle">Asteria icon</sys:String>
+    <sys:String x:Key="SettingsIconStyleHint">Applies to the launcher, shortcuts, taskbar and system tray.</sys:String>
+    <sys:String x:Key="SettingsIconModern">Modern</sys:String>
+    <sys:String x:Key="SettingsIconModernHint">Transparent · default</sys:String>
+    <sys:String x:Key="SettingsIconLegacyHint">Silver on black</sys:String>
+    <sys:String x:Key="SettingsTaskbarIconTitle">Windows icon color</sys:String>
+    <sys:String x:Key="SettingsTaskbarIconHint">Auto uses a white icon on dark taskbars and a black icon on light ones.</sys:String>
+    <sys:String x:Key="SettingsTaskbarIconAuto">Auto</sys:String>
+    <sys:String x:Key="SettingsTaskbarIconWhite">White</sys:String>
+    <sys:String x:Key="SettingsTaskbarIconBlack">Black</sys:String>
     <sys:String x:Key="SettingsLanguageTitle">Interface language</sys:String>
     <sys:String x:Key="SettingsLanguageSubtitle">Choose the launcher language</sys:String>
     <sys:String x:Key="SettingsAccentTitle">Accent color</sys:String>
@@ -618,6 +628,10 @@
     <sys:String x:Key="PlayerAvatar">Avatar</sys:String>
     <sys:String x:Key="PlayerBackground">Profile background</sys:String>
     <sys:String x:Key="PlayerChoose">Choose image</sys:String>
+    <sys:String x:Key="ProfileEdit">Edit profile</sys:String>
+    <sys:String x:Key="ProfileSelect">Choose</sys:String>
+    <sys:String x:Key="ProfileRemoveImage">Remove image</sys:String>
+    <sys:String x:Key="ProfileImageError">Could not open image</sys:String>
     <sys:String x:Key="PlayerBackupInfo">Close the game and choose its save folder. Restoring creates a separate folder and preserves your current progress.</sys:String>
     <sys:String x:Key="PlayerFolder">Choose save folder</sys:String>
     <sys:String x:Key="PlayerBackup">Back up to ZIP</sys:String>
@@ -631,7 +645,6 @@
     <sys:String x:Key="PlayerNumbers">Enter a year from 1900 to 2200 and a positive whole size, or leave fields empty.</sys:String>
     <sys:String x:Key="PlayerGrid">Grid</sys:String>
     <sys:String x:Key="PlayerRows">List</sys:String>
-    <sys:String x:Key="PlayerSidebar">Toggle sidebar</sys:String>
     <sys:String x:Key="PlayerComputer">My computer</sys:String>
     <sys:String x:Key="PlayerEnough">RAM meets requirement</sys:String>
     <sys:String x:Key="PlayerShort">Insufficient RAM</sys:String>

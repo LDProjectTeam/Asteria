@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:Asteria.Controls"
                     xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
                     xmlns:conv="clr-namespace:Asteria.App.Converters">
 
@@ -7,6 +8,7 @@
     <conv:BoolToVisibilityConverter x:Key="InverseBoolToVis" Invert="True" />
     <conv:StateToColorConverter x:Key="StateToColor" />
     <conv:NullToVisibilityConverter x:Key="NullToVis" />
+    <conv:NullToVisibilityConverter x:Key="InverseNullToVis" Invert="True" />
     <conv:StringToImageSourceConverter x:Key="StringToImage" />
 
     <!-- One graphite ramp, shared with the website: page #141415,
@@ -229,9 +231,7 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <Border Width="30" Height="30" CornerRadius="8" Background="#262626">
-                                    <Image Width="20" Height="20"
-                                           Source="/Asteria;component/Assets/ASTERIA_icon_light.ico"
-                                           RenderOptions.BitmapScalingMode="HighQuality" />
+                                    <controls:AsteriaIcon Width="20" Height="20" />
                                 </Border>
                                 <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
                                     <TextBlock Text="Asteria" FontSize="13" FontWeight="SemiBold"
