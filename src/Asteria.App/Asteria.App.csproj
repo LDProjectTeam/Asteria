@@ -7,7 +7,7 @@
     <AssemblyName>Asteria</AssemblyName>
     <RootNamespace>Asteria.App</RootNamespace>
     <Product>Asteria</Product>
-    <ApplicationIcon>Assets\ASTERIA_icon_light.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\ASTERIA_shell.ico</ApplicationIcon>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>false</PublishSingleFile>
@@ -15,7 +15,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <Version>1.0.87</Version>
+    <Version>1.0.88</Version>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
 
@@ -40,6 +40,7 @@
 
   <ItemGroup>
     <Resource Include="Assets\ASTERIA_icon_light.ico" />
+    <Resource Include="Assets\ASTERIA_shell.ico" />
   </ItemGroup>
 
   <ItemGroup>

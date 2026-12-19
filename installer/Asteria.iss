@@ -1,6 +1,6 @@
 #define AppName "Asteria"
 #ifndef AppVersion
-  #define AppVersion "1.0.87"
+  #define AppVersion "1.0.88"
 #endif
 #define AppExeName "Asteria.exe"
 #define BootstrapperExeName "Bootstrapper\Asteria.Bootstrapper.exe"
