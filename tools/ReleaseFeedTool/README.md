@@ -29,7 +29,7 @@ Use a published application directory that contains `Asteria.exe` and
 `Bootstrapper\Asteria.Bootstrapper.exe`:
 
 ```powershell
-$version = '1.0.85'
+$version = '1.0.87'
 $repo = 'LDProjectTeam/Asteria'
 $tag = "v$version"
 $publish = 'publish'
