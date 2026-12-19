@@ -1,4 +1,4 @@
-﻿namespace Vellum.Migrator;
+﻿namespace Asteria.Migrator;
 
 public sealed class MigrationOptions
 {
@@ -10,7 +10,7 @@ public sealed class MigrationOptions
     public bool MoveLibrary { get; set; } = true;
     public bool DownloadLatest { get; set; } = true;
     public bool UninstallOld { get; set; }
-    public bool LaunchVellum { get; set; } = true;
+    public bool LaunchAsteria { get; set; } = true;
     public bool ShowHelp { get; private set; }
 
     public string RoamingRoot { get; private set; } =
@@ -20,9 +20,9 @@ public sealed class MigrationOptions
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs");
 
     public string LogPath { get; private set; } =
-        Path.Combine(Path.GetTempPath(), "Vellum-Migrator.log");
+        Path.Combine(Path.GetTempPath(), "Asteria-Migrator.log");
 
-    public string? VellumInstallerPath { get; set; }
+    public string? AsteriaInstallerPath { get; set; }
 
     public string? InstallDirectory { get; set; }
 
@@ -69,10 +69,10 @@ public sealed class MigrationOptions
                     options.UninstallOld = false;
                     break;
                 case "--no-launch":
-                    options.LaunchVellum = false;
+                    options.LaunchAsteria = false;
                     break;
                 case "--launch":
-                    options.LaunchVellum = true;
+                    options.LaunchAsteria = true;
                     break;
                 case "--help":
                 case "-h":
@@ -94,7 +94,7 @@ public sealed class MigrationOptions
                 case "--installer":
                 case "--setup":
                     if (i + 1 < args.Length)
-                        options.VellumInstallerPath = Path.GetFullPath(args[++i]);
+                        options.AsteriaInstallerPath = Path.GetFullPath(args[++i]);
                     break;
                 case "--log":
                     if (i + 1 < args.Length)

@@ -1,6 +1,6 @@
 ﻿using System.Windows.Forms;
 
-namespace Vellum.Migrator;
+namespace Asteria.Migrator;
 
 internal static class Program
 {
@@ -32,32 +32,32 @@ internal static class Program
     private static void ShowHelp()
     {
         const string help = """
-            Vellum Migrator - переход с Nexora на Vellum.
+            Asteria Migrator - переход с Vellum или Nexora на Asteria.
 
             Использование:
-              Vellum-Migrator.exe                 обычный запуск с окном
-              Vellum-Migrator.exe --silent        без окна, результат в лог
-              Vellum-Migrator.exe --dry-run       показать план и ничего не менять
+              Asteria-Migrator.exe                 обычный запуск с окном
+              Asteria-Migrator.exe --silent        без окна, результат в лог
+              Asteria-Migrator.exe --dry-run       показать план и ничего не менять
 
             Параметры:
-              --no-profile        не переносить профиль (%APPDATA%\Nexora -> %APPDATA%\Vellum)
+              --no-profile        не переносить профиль (%APPDATA%\Vellum -> %APPDATA%\Asteria)
               --no-data           не переносить Library, data и tools из старой папки
               --no-library        не переносить папку Library
               --copy-library      скопировать Library вместо перемещения
               --no-download       не скачивать установщик автоматически
-              --uninstall-old     удалить старую версию Nexora
-              --no-launch         не запускать Vellum после переноса
-              --installer <path>  явно указать Vellum-Setup-*.exe
-              --install-dir <path>  куда установить Vellum (передаётся setup)
+              --uninstall-old     удалить старую версию лаунчера
+              --no-launch         не запускать Asteria после переноса
+              --installer <path>  явно указать Asteria-Setup-*.exe
+              --install-dir <path>  куда установить Asteria (передаётся setup)
               --roaming <path>    другой каталог профилей (для проверки)
               --install-root <path>  другой каталог установки (для проверки)
               --log <path>        файл журнала
               --help              эта справка
 
-            Журнал по умолчанию: %TEMP%\Vellum-Migrator.log
+            Журнал по умолчанию: %TEMP%\Asteria-Migrator.log
             """;
 
-        var log = Path.Combine(Path.GetTempPath(), "Vellum-Migrator.log");
+        var log = Path.Combine(Path.GetTempPath(), "Asteria-Migrator.log");
         try
         {
             File.WriteAllText(log, help);
@@ -67,6 +67,6 @@ internal static class Program
             // A read-only temp directory must not break the help output.
         }
 
-        MessageBox.Show(help, "Vellum Migrator", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        MessageBox.Show(help, "Asteria Migrator", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 }

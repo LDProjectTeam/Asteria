@@ -5,12 +5,12 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Vellum.ReleaseFeedTool;
+namespace Asteria.ReleaseFeedTool;
 
 internal static class Program
 {
     private const int SchemaVersion = 1;
-    private const string AppId = "vellum-launcher";
+    private const string AppId = "asteria-launcher";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -82,18 +82,18 @@ internal static class Program
         var packageUrl = Required(options, "package-url");
         var bootstrapperUrl = Required(options, "bootstrapper-url");
         var channel = Optional(options, "channel", "stable");
-        var releaseNotes = Optional(options, "release-notes", $"Vellum {version}");
-        var packageName = Optional(options, "package-name", $"Vellum-Launcher-{version}.zip");
+        var releaseNotes = Optional(options, "release-notes", $"Asteria {version}");
+        var packageName = Optional(options, "package-name", $"Asteria-Launcher-{version}.zip");
         var manifestName = Optional(options, "manifest-name", "launcher-manifest.json");
-        var bootstrapperName = Optional(options, "bootstrapper-name", "Vellum.Bootstrapper.exe");
+        var bootstrapperName = Optional(options, "bootstrapper-name", "Asteria.Bootstrapper.exe");
 
-        RequireFile(Path.Combine(publishDir, "Vellum.exe"), "Vellum.exe");
-        RequireFile(Path.Combine(publishDir, "Vellum.dll"), "Vellum.dll");
-        RequireFile(Path.Combine(publishDir, "Vellum.Core.dll"), "Vellum.Core.dll");
-        RequireFile(Path.Combine(publishDir, "Vellum.runtimeconfig.json"), "Vellum.runtimeconfig.json");
-        RequireFile(Path.Combine(publishDir, "Vellum.deps.json"), "Vellum.deps.json");
-        var bootstrapperPath = Path.Combine(publishDir, "Bootstrapper", "Vellum.Bootstrapper.exe");
-        RequireFile(bootstrapperPath, "Bootstrapper\\Vellum.Bootstrapper.exe");
+        RequireFile(Path.Combine(publishDir, "Asteria.exe"), "Asteria.exe");
+        RequireFile(Path.Combine(publishDir, "Asteria.dll"), "Asteria.dll");
+        RequireFile(Path.Combine(publishDir, "Asteria.Core.dll"), "Asteria.Core.dll");
+        RequireFile(Path.Combine(publishDir, "Asteria.runtimeconfig.json"), "Asteria.runtimeconfig.json");
+        RequireFile(Path.Combine(publishDir, "Asteria.deps.json"), "Asteria.deps.json");
+        var bootstrapperPath = Path.Combine(publishDir, "Bootstrapper", "Asteria.Bootstrapper.exe");
+        RequireFile(bootstrapperPath, "Bootstrapper\\Asteria.Bootstrapper.exe");
 
         Directory.CreateDirectory(outputDir);
         var packagePath = Path.Combine(outputDir, packageName);
@@ -145,7 +145,7 @@ internal static class Program
             packageUrl,
             packageSize = packageInfo.Length,
             packageSha256,
-            entryPoint = "Vellum.exe",
+            entryPoint = "Asteria.exe",
             files = manifestFiles,
             deletedFiles = Array.Empty<string>(),
             releaseNotes,
@@ -285,7 +285,7 @@ internal static class Program
     private static void PrintUsage()
     {
         Console.WriteLine("""
-            Vellum release feed tool
+            Asteria release feed tool
 
             keygen:
               --private <path> --public <path> --key-id <id>

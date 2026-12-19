@@ -10,7 +10,7 @@
 
   <!-- The product and its test project must stay warning-free. Third-party tools
        in tools\ keep their own settings. -->
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Vellum.Core' Or '$(MSBuildProjectName)' == 'Vellum.App' Or '$(MSBuildProjectName)' == 'Vellum.Tests'">
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Asteria.Core' Or '$(MSBuildProjectName)' == 'Asteria.App' Or '$(MSBuildProjectName)' == 'Asteria.Tests'">
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 

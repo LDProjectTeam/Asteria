@@ -11,8 +11,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Vellum.App\Vellum.App.csproj" />
-    <ProjectReference Include="..\..\src\Vellum.Core\Vellum.Core.csproj" />
+    <ProjectReference Include="..\..\src\Asteria.App\Asteria.App.csproj" />
+    <ProjectReference Include="..\..\src\Asteria.Core\Asteria.Core.csproj" />
   </ItemGroup>
 
 </Project>

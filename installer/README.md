@@ -1,4 +1,4 @@
-# Vellum packaging
+# Asteria packaging
 
 Builds every distributable artifact from the same self-contained `win-x64` publish.
 
@@ -6,10 +6,10 @@ Builds every distributable artifact from the same self-contained `win-x64` publi
 
 | Script | Output |
 |---|---|
-| `Build-Installer.ps1` | `artifacts\installer\Vellum-Setup-<version>-win-x64.exe` |
-| `Build-Portable.ps1` | `artifacts\portable\Vellum-Portable-<version>-win-x64.zip` |
-| `Build-Msi.ps1` | `artifacts\msi\Vellum-<version>-win-x64.msi` |
-| `..\migrator\Build-Migrator.ps1` | `artifacts\migrator\Vellum-Migrator.exe` |
+| `Build-Installer.ps1` | `artifacts\installer\Asteria-Setup-<version>-win-x64.exe` |
+| `Build-Portable.ps1` | `artifacts\portable\Asteria-Portable-<version>-win-x64.zip` |
+| `Build-Msi.ps1` | `artifacts\msi\Asteria-<version>-win-x64.msi` |
+| `..\migrator\Build-Migrator.ps1` | `artifacts\migrator\Asteria-Migrator.exe` |
 | `Build-All.ps1` | all of the above |
 
 ## Build
@@ -27,32 +27,32 @@ Requirements:
 
 ## Installer behaviour
 
-- Installs per-user under `%LocalAppData%\Programs\Vellum`; the app itself needs no administrator rights.
+- Installs per-user under `%LocalAppData%\Programs\Asteria`; the app itself needs no administrator rights.
 - Optionally elevates once after installation to add program-scoped Windows Firewall rules for the torrent engine. If that UAC prompt is declined, the launcher still works in outgoing-only mode without showing the Windows Firewall popup.
 - Creates a Start menu shortcut and an optional desktop shortcut.
-- Removes only its own files on uninstall; the game library and `%AppData%\Vellum` stay.
+- Removes only its own files on uninstall; the game library and `%AppData%\Asteria` stay.
 - The game library default is created by the app on first run, not by the setup.
 
 ## Portable build
 
-The ZIP contains a single `Vellum` folder with `Vellum.exe`, the self-contained
-runtime, `Bootstrapper\Vellum.Bootstrapper.exe`, the catalog data, and the torrent
-engine. Extract it anywhere and run `Vellum.exe` (or the bootstrapper directly);
+The ZIP contains a single `Asteria` folder with `Asteria.exe`, the self-contained
+runtime, `Bootstrapper\Asteria.Bootstrapper.exe`, the catalog data, and the torrent
+engine. Extract it anywhere and run `Asteria.exe` (or the bootstrapper directly);
 direct launches are redirected through the bootstrapper. Settings still live in
-`%AppData%\Vellum`, so it shares the profile with the installed build.
+`%AppData%\Asteria`, so it shares the profile with the installed build.
 
 The portable build cannot add firewall rules during installation. It starts the
 torrent engine in outgoing-only mode (trackers, no DHT or incoming peers) so Windows
 does not show the firewall popup. To enable full peer discovery, run
-`ConfigureFirewall.ps1` from the Vellum folder as administrator once.
+`ConfigureFirewall.ps1` from the Asteria folder as administrator once.
 
-Startup always goes through `Bootstrapper\Vellum.Bootstrapper.exe`, which checks for
-launcher updates, verifies files and only then starts `Vellum.exe`. The installer
+Startup always goes through `Bootstrapper\Asteria.Bootstrapper.exe`, which checks for
+launcher updates, verifies files and only then starts `Asteria.exe`. The installer
 creates Start Menu and desktop shortcuts to the bootstrapper, not to the internal EXE.
 
 ## MSI
 
-The MSI is authored with WiX Toolset 3 (`Vellum.wxs`) and harvests the publish
+The MSI is authored with WiX Toolset 3 (`Asteria.wxs`) and harvests the publish
 folder with `heat.exe`. It installs per-user into
-`%LocalAppData%\Programs\Vellum`, adds a Start menu shortcut, and upgrades older
+`%LocalAppData%\Programs\Asteria`, adds a Start menu shortcut, and upgrades older
 MSI versions through a fixed `UpgradeCode`.

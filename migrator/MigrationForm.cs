@@ -1,6 +1,6 @@
 ﻿using System.Windows.Forms;
 
-namespace Vellum.Migrator;
+namespace Asteria.Migrator;
 
 public sealed class MigrationForm : Form
 {
@@ -20,7 +20,7 @@ public sealed class MigrationForm : Form
     private readonly Button _migrate = new();
     private readonly Button _close = new();
     private readonly string _defaultInstallDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Vellum");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Asteria");
 
     public MigrationForm(MigrationOptions options)
     {
@@ -31,7 +31,7 @@ public sealed class MigrationForm : Form
 
     private void BuildLayout()
     {
-        Text = "Vellum — переход с Nexora";
+        Text = "Asteria — переход с Vellum или Nexora";
         ClientSize = new Size(660, 584);
         MinimumSize = new Size(660, 584);
         StartPosition = FormStartPosition.CenterScreen;
@@ -42,7 +42,7 @@ public sealed class MigrationForm : Form
 
         var title = new Label
         {
-            Text = "Переход на Vellum",
+            Text = "Переход на Asteria",
             Font = new Font("Segoe UI", 16f, FontStyle.Bold),
             AutoSize = true,
             Location = new Point(20, 16)
@@ -50,7 +50,7 @@ public sealed class MigrationForm : Form
 
         var subtitle = new Label
         {
-            Text = "Перенесёт профиль, библиотеку и данные Nexora в Vellum, при желании удалит старую версию и установит последнюю.",
+            Text = "Перенесёт профиль, библиотеку и данные старого лаунчера в Asteria, при желании удалит старую версию и установит последнюю.",
             AutoSize = true,
             Location = new Point(22, 52),
             ForeColor = SystemColors.GrayText
@@ -65,14 +65,14 @@ public sealed class MigrationForm : Form
         _download.Size = new Size(192, 26);
         _download.Click += OnDownloadLatest;
 
-        _choose.Text = "Выбрать Vellum-Setup…";
+        _choose.Text = "Выбрать Asteria-Setup…";
         _choose.Location = new Point(448, 180);
         _choose.Size = new Size(190, 26);
         _choose.Click += (_, _) => ChooseInstaller();
 
         var installLabel = new Label
         {
-            Text = "Куда установить Vellum:",
+            Text = "Куда установить Asteria:",
             AutoSize = true,
             Location = new Point(22, 220)
         };
@@ -86,7 +86,7 @@ public sealed class MigrationForm : Form
         _browse.Size = new Size(134, 26);
         _browse.Click += (_, _) => ChooseInstallDirectory();
 
-        _replace.Text = "Установить в папку Nexora (заменить старую версию)";
+        _replace.Text = "Установить в папку старого лаунчера (заменить старую версию)";
         _replace.Location = new Point(22, 250);
         _replace.AutoSize = true;
         _replace.CheckedChanged += (_, _) => OnReplaceChanged();
@@ -101,11 +101,11 @@ public sealed class MigrationForm : Form
         _data.Location = new Point(22, 306);
         _data.AutoSize = true;
 
-        _uninstall.Text = "Удалить старую версию Nexora (может потребоваться UAC)";
+        _uninstall.Text = "Удалить старую версию лаунчера (может потребоваться UAC)";
         _uninstall.Location = new Point(22, 332);
         _uninstall.AutoSize = true;
 
-        _launch.Text = "Запустить Vellum после переноса";
+        _launch.Text = "Запустить Asteria после переноса";
         _launch.Checked = true;
         _launch.Location = new Point(22, 358);
         _launch.AutoSize = true;
@@ -129,7 +129,7 @@ public sealed class MigrationForm : Form
         _status.Size = new Size(400, 20);
         _status.ForeColor = SystemColors.GrayText;
 
-        _migrate.Text = "Перейти на Vellum";
+        _migrate.Text = "Перейти на Asteria";
         _migrate.Location = new Point(432, 542);
         _migrate.Size = new Size(124, 30);
         _migrate.Click += OnMigrate;
@@ -158,19 +158,19 @@ public sealed class MigrationForm : Form
                 : service.LegacyExecutable + " (портативная)");
 
         _info.Text =
-            $"Профиль Nexora: {service.LegacyProfile ?? "не найден (уже перенесён)"}{Environment.NewLine}" +
+            $"Старый профиль: {service.LegacyProfile ?? "не найден (уже перенесён)"}{Environment.NewLine}" +
             $"Старая папка: {service.LegacyInstallDirectory ?? "не найдена"}{Environment.NewLine}" +
-            $"Новая версия: {service.VellumExecutable ?? service.VellumInstallDirectory ?? "не установлена"}{Environment.NewLine}" +
+            $"Новая версия: {service.AsteriaExecutable ?? service.AsteriaInstallDirectory ?? "не установлена"}{Environment.NewLine}" +
             $"Библиотека: {service.LegacyLibraryPath ?? "—"} -> {service.TargetLibraryPath ?? "—"}";
 
         _profile.Enabled = service.LegacyProfile is not null;
         _profile.Checked = _profile.Enabled;
 
         _data.Enabled = service.LegacyInstallDirectory is not null
-                        && service.VellumInstallDirectory is not null
+                        && service.AsteriaInstallDirectory is not null
                         && !string.Equals(
                             Path.GetFullPath(service.LegacyInstallDirectory),
-                            Path.GetFullPath(service.VellumInstallDirectory),
+                            Path.GetFullPath(service.AsteriaInstallDirectory),
                             StringComparison.OrdinalIgnoreCase);
         _data.Checked = _data.Enabled;
 
@@ -201,7 +201,7 @@ public sealed class MigrationForm : Form
             if (_uninstall.Enabled)
                 _uninstall.Checked = true;
 
-            _status.Text = "Vellum будет установлен в папку Nexora; игры в Library останутся.";
+            _status.Text = "Asteria будет установлен в папку старого лаунчера; игры в Library останутся.";
         }
         else
         {
@@ -214,7 +214,7 @@ public sealed class MigrationForm : Form
     {
         _download.Enabled = false;
         _migrate.Enabled = false;
-        _status.Text = "Поиск последней версии Vellum…";
+        _status.Text = "Поиск последней версии Asteria…";
 
         IProgress<string> progress = new Progress<string>(line => _status.Text = TrimStatus(line));
         try
@@ -228,7 +228,7 @@ public sealed class MigrationForm : Form
                 return;
             }
 
-            _options.VellumInstallerPath = path;
+            _options.AsteriaInstallerPath = path;
             LoadDetection();
             _status.Text = "Скачан установщик: " + Path.GetFileName(path);
         }
@@ -255,27 +255,27 @@ public sealed class MigrationForm : Form
     {
         using var dialog = new OpenFileDialog
         {
-            Title = "Выберите установщик Vellum",
-            Filter = "Установщик Vellum (Vellum-Setup-*.exe)|Vellum-Setup-*.exe|Программы (*.exe)|*.exe",
+            Title = "Выберите установщик Asteria",
+            Filter = "Установщик Asteria (Asteria-Setup-*.exe)|Asteria-Setup-*.exe|Программы (*.exe)|*.exe",
             CheckFileExists = true
         };
 
         if (dialog.ShowDialog(this) != DialogResult.OK)
             return false;
 
-        _options.VellumInstallerPath = dialog.FileName;
+        _options.AsteriaInstallerPath = dialog.FileName;
         LoadDetection();
 
         var service = new MigrationService(_options);
-        if (service.VellumInstaller is null)
+        if (service.AsteriaInstaller is null)
         {
             MessageBox.Show(
                 this,
-                "Файл не похож на установщик Vellum. Ожидается Vellum-Setup-<версия>-win-x64.exe.",
-                "Vellum Migrator",
+                "Файл не похож на установщик Asteria. Ожидается Asteria-Setup-<версия>-win-x64.exe.",
+                "Asteria Migrator",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);
-            _options.VellumInstallerPath = null;
+            _options.AsteriaInstallerPath = null;
             LoadDetection();
             return false;
         }
@@ -287,7 +287,7 @@ public sealed class MigrationForm : Form
     {
         using var dialog = new FolderBrowserDialog
         {
-            Description = "Куда установить Vellum",
+            Description = "Куда установить Asteria",
             UseDescriptionForTitle = true,
             SelectedPath = Directory.Exists(_installDir.Text) ? _installDir.Text : _defaultInstallDir
         };
@@ -307,7 +307,7 @@ public sealed class MigrationForm : Form
         _options.TransferLibrary = _data.Checked;
         _options.MoveLibrary = true;
         _options.UninstallOld = _uninstall.Checked;
-        _options.LaunchVellum = _launch.Checked;
+        _options.LaunchAsteria = _launch.Checked;
         _options.InstallDirectory = string.IsNullOrWhiteSpace(_installDir.Text)
             ? null
             : _installDir.Text.Trim();

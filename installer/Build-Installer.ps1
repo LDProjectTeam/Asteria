@@ -5,8 +5,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$project = Join-Path $repoRoot 'src\Vellum.App\Vellum.App.csproj'
-$scriptPath = Join-Path $PSScriptRoot 'Vellum.iss'
+$project = Join-Path $repoRoot 'src\Asteria.App\Asteria.App.csproj'
+$scriptPath = Join-Path $PSScriptRoot 'Asteria.iss'
 $installerOutput = Join-Path $repoRoot 'artifacts\installer'
 # Stage on the repository drive: the system temp drive (usually C:) can be full
 # while D: still has plenty of room for the self-contained publish output.
@@ -76,11 +76,11 @@ try {
             throw ".NET publish failed with exit code $LASTEXITCODE."
         }
 
-        $appExe = Join-Path $stageDir 'Vellum.exe'
+        $appExe = Join-Path $stageDir 'Asteria.exe'
         if (-not (Test-Path $appExe)) {
             throw "Published application executable was not found: $appExe"
         }
-        if (-not (Test-Path (Join-Path $stageDir 'Bootstrapper\Vellum.Bootstrapper.exe'))) {
+        if (-not (Test-Path (Join-Path $stageDir 'Bootstrapper\Asteria.Bootstrapper.exe'))) {
             throw "Published bootstrapper was not found in $stageDir\Bootstrapper."
         }
 

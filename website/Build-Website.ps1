@@ -5,22 +5,22 @@ $siteRoot = $PSScriptRoot
 $projectRoot = Split-Path $siteRoot -Parent
 $distPath = Join-Path $siteRoot 'dist'
 $installerDir = Join-Path $projectRoot 'artifacts/installer'
-$appProject = Join-Path $projectRoot 'src/Vellum.App/Vellum.App.csproj'
-$setupScript = Join-Path $projectRoot 'installer/Vellum.iss'
+$appProject = Join-Path $projectRoot 'src/Asteria.App/Asteria.App.csproj'
+$setupScript = Join-Path $projectRoot 'installer/Asteria.iss'
 
 $projectXml = [xml](Get-Content -LiteralPath $appProject -Raw)
 $version = [string]$projectXml.Project.PropertyGroup.Version
-if ([string]::IsNullOrWhiteSpace($version)) { throw 'App version not found in Vellum.App.csproj.' }
+if ([string]::IsNullOrWhiteSpace($version)) { throw 'App version not found in Asteria.App.csproj.' }
 $setupText = Get-Content -LiteralPath $setupScript -Raw
-if ($setupText -notmatch '(?m)^\s*#define AppVersion "([^"]+)"') { throw 'Installer version not found in Vellum.iss.' }
+if ($setupText -notmatch '(?m)^\s*#define AppVersion "([^"]+)"') { throw 'Installer version not found in Asteria.iss.' }
 if ($Matches[1] -ne $version) { throw "Version mismatch: app=$version, installer=$($Matches[1])." }
-$installerName = "Vellum-Setup-$version-win-x64.exe"
+$installerName = "Asteria-Setup-$version-win-x64.exe"
 $installerPath = Join-Path $installerDir $installerName
 if (-not (Test-Path -LiteralPath $installerPath -PathType Leaf)) { throw "Installer not found: $installerPath" }
 $installer = Get-Item -LiteralPath $installerPath
 
-$history = @(Get-ChildItem -LiteralPath $installerDir -File -Filter 'Vellum-Setup-*-win-x64.exe' | ForEach-Object {
-    if ($_.BaseName -match '^Vellum-Setup-(\d+\.\d+\.\d+)-win-x64$') {
+$history = @(Get-ChildItem -LiteralPath $installerDir -File -Filter 'Asteria-Setup-*-win-x64.exe' | ForEach-Object {
+    if ($_.BaseName -match '^Asteria-Setup-(\d+\.\d+\.\d+)-win-x64$') {
         [pscustomobject]@{ Version = $Matches[1]; File = $_ }
     }
 } | Sort-Object { [version]$_.Version } -Descending | Select-Object -First 10 | ForEach-Object {
@@ -34,9 +34,9 @@ $history = @(Get-ChildItem -LiteralPath $installerDir -File -Filter 'Vellum-Setu
 
 $artifactSpecs = @(
     [pscustomobject]@{ Key = 'installer'; Name = $installerName; Path = $installerPath },
-    [pscustomobject]@{ Key = 'msi'; Name = "Vellum-$version-win-x64.msi"; Path = (Join-Path $projectRoot "artifacts/msi/Vellum-$version-win-x64.msi") },
-    [pscustomobject]@{ Key = 'portable'; Name = "Vellum-Portable-$version-win-x64.zip"; Path = (Join-Path $projectRoot "artifacts/portable/Vellum-Portable-$version-win-x64.zip") },
-    [pscustomobject]@{ Key = 'migrator'; Name = 'Vellum-Migrator.exe'; Path = (Join-Path $projectRoot 'artifacts/migrator/Vellum-Migrator.exe') },
+    [pscustomobject]@{ Key = 'msi'; Name = "Asteria-$version-win-x64.msi"; Path = (Join-Path $projectRoot "artifacts/msi/Asteria-$version-win-x64.msi") },
+    [pscustomobject]@{ Key = 'portable'; Name = "Asteria-Portable-$version-win-x64.zip"; Path = (Join-Path $projectRoot "artifacts/portable/Asteria-Portable-$version-win-x64.zip") },
+    [pscustomobject]@{ Key = 'migrator'; Name = 'Asteria-Migrator.exe'; Path = (Join-Path $projectRoot 'artifacts/migrator/Asteria-Migrator.exe') },
     [pscustomobject]@{ Key = 'checksums'; Name = 'SHA256SUMS.txt'; Path = (Join-Path $projectRoot 'artifacts/SHA256SUMS.txt') }
 )
 $downloads = [ordered]@{}
@@ -63,10 +63,10 @@ $current = [pscustomobject]@{
     downloads = $downloads
 }
 $manifest = [pscustomobject]@{
-    generatedFrom = 'src/Vellum.App/Vellum.App.csproj and artifacts/installer'
+    generatedFrom = 'src/Asteria.App/Asteria.App.csproj and artifacts/installer'
     current = $current
     history = $history
-    historyCount = @(Get-ChildItem -LiteralPath $installerDir -File -Filter 'Vellum-Setup-*-win-x64.exe').Count
+    historyCount = @(Get-ChildItem -LiteralPath $installerDir -File -Filter 'Asteria-Setup-*-win-x64.exe').Count
 }
 $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $siteRoot 'releases.json') -Encoding utf8
 
@@ -126,9 +126,9 @@ $requiredSeoFiles = @(
     'uk/download.html',
     'uk/changelog.html',
     'uk/support.html',
-    'assets/vellum-og.jpg',
-    'assets/vellum-logo.png',
-    'assets/vellum-icon-192.png'
+    'assets/asteria-og.jpg',
+    'assets/asteria-logo.png',
+    'assets/asteria-icon-192.png'
 )
 foreach ($relative in $requiredSeoFiles) {
     if (-not (Test-Path -LiteralPath (Join-Path $distPath $relative) -PathType Leaf)) {
@@ -137,5 +137,5 @@ foreach ($relative in $requiredSeoFiles) {
 }
 Write-Host "SEO files verified in production output."
 Write-Host "Website built to $distPath"
-Write-Host "Vellum $version installer: $([math]::Round($installer.Length / 1MB, 1)) MiB"
+Write-Host "Asteria $version installer: $([math]::Round($installer.Length / 1MB, 1)) MiB"
 Write-Host "Installer archive entries found: $($manifest.historyCount)"

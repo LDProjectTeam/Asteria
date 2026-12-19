@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
-namespace Vellum.Migrator;
+namespace Asteria.Migrator;
 
 public sealed class MigrationResult
 {
@@ -17,18 +17,18 @@ public sealed class MigrationResult
 public sealed class MigrationService
 {
     private const string LatestReleaseApi =
-        "https://api.github.com/repos/LDProjectTeam/Vellum/releases/latest";
+        "https://api.github.com/repos/LDProjectTeam/Asteria/releases/latest";
 
     private const string WebsiteReleases =
-        "https://ldprojectteam.github.io/Vellum/releases.json";
+        "https://ldprojectteam.github.io/Asteria/releases.json";
 
     private static readonly HttpClient Http = CreateHttpClient();
     private static readonly Regex InstallerNamePattern = new(
-        @"^Vellum-Setup-(\d+\.\d+\.\d+)-win-x64\.exe$",
+        @"^Asteria-Setup-(\d+\.\d+\.\d+)-win-x64\.exe$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly string[] ProfileJsonFiles = { "settings.json", "library.json" };
-    private static readonly string[] LegacyBrands = { "Nexora", "GameVault" };
+    private static readonly string[] LegacyBrands = { "Vellum", "Nexora", "GameVault" };
 
     private readonly MigrationOptions _options;
     private readonly List<string> _messages = new();
@@ -39,19 +39,19 @@ public sealed class MigrationService
         Detect();
     }
 
-    public string TargetProfile => Path.Combine(_options.RoamingRoot, "Vellum");
+    public string TargetProfile => Path.Combine(_options.RoamingRoot, "Asteria");
     public string? LegacyProfile { get; private set; }
     public string? LegacyExecutable { get; private set; }
     public string? LegacyUninstaller { get; private set; }
     public string? LegacyInstallDirectory { get; private set; }
     public string? LegacyLibraryPath { get; private set; }
-    public string? VellumExecutable { get; private set; }
-    public string? VellumInstaller { get; private set; }
-    public string? VellumInstallDirectory { get; private set; }
+    public string? AsteriaExecutable { get; private set; }
+    public string? AsteriaInstaller { get; private set; }
+    public string? AsteriaInstallDirectory { get; private set; }
 
-    public string? TargetLibraryPath => VellumInstallDirectory is null
+    public string? TargetLibraryPath => AsteriaInstallDirectory is null
         ? null
-        : Path.Combine(VellumInstallDirectory, "Library");
+        : Path.Combine(AsteriaInstallDirectory, "Library");
 
     public void Detect()
     {
@@ -59,9 +59,9 @@ public sealed class MigrationService
             .Select(name => Path.Combine(_options.RoamingRoot, name))
             .FirstOrDefault(Directory.Exists);
 
-        VellumExecutable = FindVellumExecutable();
-        VellumInstallDirectory = ResolveVellumInstallDirectory(VellumExecutable);
-        VellumInstaller = ResolveInstallerOverride() ?? FindInstallerNearby();
+        AsteriaExecutable = FindAsteriaExecutable();
+        AsteriaInstallDirectory = ResolveAsteriaInstallDirectory(AsteriaExecutable);
+        AsteriaInstaller = ResolveInstallerOverride() ?? FindInstallerNearby();
 
         DetectLegacyInstall();
         LegacyLibraryPath = ResolveLegacyLibraryPath();
@@ -78,8 +78,8 @@ public sealed class MigrationService
             if (!Directory.Exists(directory))
                 continue;
 
-            if (VellumInstallDirectory is not null
-                && IsSameOrInside(directory, VellumInstallDirectory))
+            if (AsteriaInstallDirectory is not null
+                && IsSameOrInside(directory, AsteriaInstallDirectory))
                 continue;
 
             if (!LooksLikeInstall(directory))
@@ -87,8 +87,9 @@ public sealed class MigrationService
 
             LegacyInstallDirectory = directory;
             LegacyExecutable = FirstExisting(
+                Path.Combine(directory, "Vellum.exe"),
                 Path.Combine(directory, "Nexora.exe"),
-                Path.Combine(directory, "Vellum.exe"));
+                Path.Combine(directory, "Asteria.exe"));
 
             var uninstaller = Path.Combine(directory, "unins000.exe");
             if (File.Exists(uninstaller))
@@ -97,7 +98,8 @@ public sealed class MigrationService
         }
 
         if (LegacyUninstaller is null)
-            LegacyUninstaller = FindUninstallerByDisplayName("Nexora")
+            LegacyUninstaller = FindUninstallerByDisplayName("Vellum")
+                                ?? FindUninstallerByDisplayName("Nexora")
                                 ?? FindUninstallerByDisplayName("GameVault");
 
         // An uninstaller in the registry can still point at the legacy folder even
@@ -107,12 +109,13 @@ public sealed class MigrationService
             var directory = Path.GetDirectoryName(LegacyUninstaller);
             if (!string.IsNullOrWhiteSpace(directory)
                 && Directory.Exists(directory)
-                && !(VellumInstallDirectory is not null && IsSameOrInside(directory, VellumInstallDirectory)))
+                && !(AsteriaInstallDirectory is not null && IsSameOrInside(directory, AsteriaInstallDirectory)))
             {
                 LegacyInstallDirectory = directory;
                 LegacyExecutable = FirstExisting(
+                    Path.Combine(directory, "Vellum.exe"),
                     Path.Combine(directory, "Nexora.exe"),
-                    Path.Combine(directory, "Vellum.exe"));
+                    Path.Combine(directory, "Asteria.exe"));
             }
         }
     }
@@ -147,7 +150,7 @@ public sealed class MigrationService
         candidates.AddRange(FindLegacyDirectoriesInRegistry());
 
         // A renamed legacy install can also be inferred from the library path that
-        // the profile still points at (for example D:\Nexora\Library).
+        // the profile still points at (for example D:\Vellum\Library).
         var library = ReadProfileInstallPath(TargetProfile)
                       ?? ReadProfileInstallPath(LegacyProfile);
         if (!string.IsNullOrWhiteSpace(library))
@@ -176,15 +179,15 @@ public sealed class MigrationService
 
     private static bool LooksLikeInstall(string directory)
     {
-        if (File.Exists(Path.Combine(directory, "Nexora.exe")))
+        if (LegacyBrands.Any(brand => File.Exists(Path.Combine(directory, brand + ".exe"))))
             return true;
 
-        // Candidates come from folders named Nexora/GameVault, so a library is a
+        // Candidates come from folders named Vellum/Nexora/GameVault, so a library is a
         // strong enough marker even after a partial uninstall removed the app files.
         if (Directory.Exists(Path.Combine(directory, "Library")))
             return true;
 
-        if (File.Exists(Path.Combine(directory, "Vellum.exe"))
+        if (File.Exists(Path.Combine(directory, "Asteria.exe"))
             || File.Exists(Path.Combine(directory, "unins000.exe")))
         {
             return Directory.Exists(Path.Combine(directory, "data"))
@@ -227,7 +230,7 @@ public sealed class MigrationService
             return null;
 
         // The legacy profile has priority: it is the profile that belonged to the
-        // old installation. After a first Vellum start the app may already have
+        // old installation. After a first Asteria start the app may already have
         // moved the profile, so the current profile is the next best source.
         foreach (var profile in new[] { LegacyProfile, TargetProfile })
         {
@@ -235,7 +238,7 @@ public sealed class MigrationService
             if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
                 continue;
 
-            if (VellumInstallDirectory is not null && IsSameOrInside(path, VellumInstallDirectory))
+            if (AsteriaInstallDirectory is not null && IsSameOrInside(path, AsteriaInstallDirectory))
                 continue;
 
             if (IsSameOrInside(path, LegacyInstallDirectory) || Directory.Exists(Path.Combine(path, "temp")))
@@ -246,7 +249,7 @@ public sealed class MigrationService
         return Directory.Exists(conventional) ? conventional : null;
     }
 
-    private string? ResolveVellumInstallDirectory(string? executable)
+    private string? ResolveAsteriaInstallDirectory(string? executable)
     {
         if (executable is not null)
             return Path.GetDirectoryName(executable);
@@ -254,34 +257,34 @@ public sealed class MigrationService
         if (!string.IsNullOrWhiteSpace(_options.InstallDirectory))
             return NormalizeDirectory(_options.InstallDirectory);
 
-        return Path.Combine(_options.InstallRoot, "Vellum");
+        return Path.Combine(_options.InstallRoot, "Asteria");
     }
 
     private string? ResolveInstallerOverride()
     {
-        var path = _options.VellumInstallerPath;
+        var path = _options.AsteriaInstallerPath;
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
             return null;
-        return IsVellumInstaller(path) ? path : null;
+        return IsAsteriaInstaller(path) ? path : null;
     }
 
-    private static bool IsVellumInstaller(string path)
+    private static bool IsAsteriaInstaller(string path)
     {
         if (!File.Exists(path))
             return false;
 
         var name = Path.GetFileName(path);
-        if (!name.StartsWith("Vellum-Setup-", StringComparison.OrdinalIgnoreCase))
+        if (!name.StartsWith("Asteria-Setup-", StringComparison.OrdinalIgnoreCase))
             return false;
 
         try
         {
             var info = FileVersionInfo.GetVersionInfo(path);
             if (!string.IsNullOrWhiteSpace(info.ProductName)
-                && info.ProductName.Contains("Vellum", StringComparison.OrdinalIgnoreCase))
+                && info.ProductName.Contains("Asteria", StringComparison.OrdinalIgnoreCase))
                 return true;
             if (!string.IsNullOrWhiteSpace(info.FileDescription)
-                && info.FileDescription.Contains("Vellum", StringComparison.OrdinalIgnoreCase))
+                && info.FileDescription.Contains("Asteria", StringComparison.OrdinalIgnoreCase))
                 return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -318,46 +321,46 @@ public sealed class MigrationService
 
         try
         {
-            Report($"Профиль Nexora: {LegacyProfile ?? "не найден (возможно, уже перенесён)"}", report);
-            Report($"Профиль Vellum: {TargetProfile}", report);
+            Report($"Старый профиль: {LegacyProfile ?? "не найден (возможно, уже перенесён)"}", report);
+            Report($"Профиль Asteria: {TargetProfile}", report);
             Report($"Старая папка: {LegacyInstallDirectory ?? "не найдена"}", report);
-            Report($"Папка Vellum: {VellumInstallDirectory ?? "не найдена"}", report);
+            Report($"Папка Asteria: {AsteriaInstallDirectory ?? "не найдена"}", report);
             Report($"Библиотека: {LegacyLibraryPath ?? "не найдена"} -> {TargetLibraryPath ?? "не найдена"}", report);
             Report($"Старая версия: {DescribeLegacyInstall()}", report);
-            Report($"Новая версия: {VellumExecutable ?? VellumInstaller ?? "не найдена"}", report);
-            if (VellumInstaller is not null)
+            Report($"Новая версия: {AsteriaExecutable ?? AsteriaInstaller ?? "не найдена"}", report);
+            if (AsteriaInstaller is not null)
             {
-                var installerVersion = GetInstallerVersion(VellumInstaller);
-                Report($"Установщик Vellum: {VellumInstaller}" +
+                var installerVersion = GetInstallerVersion(AsteriaInstaller);
+                Report($"Установщик Asteria: {AsteriaInstaller}" +
                        (installerVersion is null ? string.Empty : $" (версия {installerVersion})"), report);
             }
-            else if (!string.IsNullOrWhiteSpace(_options.VellumInstallerPath))
+            else if (!string.IsNullOrWhiteSpace(_options.AsteriaInstallerPath))
             {
-                Report($"Указанный установщик не подходит: {_options.VellumInstallerPath}", report);
+                Report($"Указанный установщик не подходит: {_options.AsteriaInstallerPath}", report);
             }
 
             if (_options.DryRun)
                 Report("Режим проверки: изменения не вносятся.", report);
 
-            if (!_options.DryRun && IsProcessRunning("Vellum"))
+            if (!_options.DryRun && (IsProcessRunning("Asteria") || LegacyBrands.Any(IsProcessRunning)))
             {
-                Report("Vellum сейчас запущен. Закрой его, иначе настройки и файлы" +
-                       " библиотеки могут остаться занятыми.", report);
+                Report("Закройте лаунчер перед переносом профиля и библиотеки.", report);
+                return new MigrationResult { Success = false, Messages = _messages.ToArray() };
             }
 
             if (_options.MigrateProfile)
                 success &= MigrateProfile(report);
 
             var inPlace = LegacyInstallDirectory is not null
-                          && VellumInstallDirectory is not null
-                          && IsSamePath(LegacyInstallDirectory, VellumInstallDirectory);
+                          && AsteriaInstallDirectory is not null
+                          && IsSamePath(LegacyInstallDirectory, AsteriaInstallDirectory);
 
             string? snapshot = null;
             var uninstallHandled = false;
             var inPlaceHandled = false;
-            var inPlaceTarget = inPlace ? VellumInstallDirectory : null;
+            var inPlaceTarget = inPlace ? AsteriaInstallDirectory : null;
 
-            // When Vellum is installed over the legacy folder, preserve data and
+            // When Asteria is installed over the legacy folder, preserve data and
             // tools before the old uninstaller removes them, then install, then
             // restore them on top of the fresh installation.
             if (inPlace && _options.UninstallOld)
@@ -397,8 +400,8 @@ public sealed class MigrationService
                 }
             }
 
-            if (_options.LaunchVellum)
-                success &= LaunchVellum(report);
+            if (_options.LaunchAsteria)
+                success &= LaunchAsteria(report);
 
             Report(success ? "Готово." : "Завершено с ошибками.", report);
         }
@@ -419,7 +422,7 @@ public sealed class MigrationService
     {
         if (LegacyProfile is null)
         {
-            Report("Старый профиль Nexora не найден — профиль уже перенесён или отсутствует.", report);
+            Report("Старый профиль не найден — профиль уже перенесён или отсутствует.", report);
             return true;
         }
 
@@ -453,7 +456,7 @@ public sealed class MigrationService
             Report($"Не удалось скопировать: {error}", report);
 
         if (!targetExisted)
-            Report("Создан профиль Vellum.", report);
+            Report("Создан профиль Asteria.", report);
 
         if (stats.Failed == 0 && settingsMerged && libraryMerged)
             RenameLegacyProfileAsBackup(report);
@@ -473,7 +476,7 @@ public sealed class MigrationService
 
         try
         {
-            // Vellum merges a folder called Nexora/GameVault on startup. Leaving the
+            // Asteria merges a folder called Vellum/Nexora/GameVault on startup. Leaving the
             // already-copied profile in place would create *.previousN duplicates, so
             // the old profile is renamed out of the way and kept as a real backup.
             Directory.Move(LegacyProfile, backup);
@@ -552,7 +555,7 @@ public sealed class MigrationService
                 }
 
                 // The legacy profile is the user's real configuration, so its values
-                // win over defaults that Vellum may have written on first launch.
+                // win over defaults that Asteria may have written on first launch.
                 foreach (var pair in sourceObject)
                     merged[pair.Key] = pair.Value?.DeepClone();
 
@@ -594,17 +597,17 @@ public sealed class MigrationService
 
         if (LegacyInstallDirectory is null)
         {
-            Report("Старая папка Nexora не найдена — Library, data и tools переносить не из чего.", report);
+            Report("Старая папка не найдена — Library, data и tools переносить не из чего.", report);
             return true;
         }
 
-        if (VellumInstallDirectory is null)
+        if (AsteriaInstallDirectory is null)
         {
-            Report("Не удалось определить папку Vellum.", report);
+            Report("Не удалось определить папку Asteria.", report);
             return false;
         }
 
-        var inPlace = IsSamePath(LegacyInstallDirectory, VellumInstallDirectory);
+        var inPlace = IsSamePath(LegacyInstallDirectory, AsteriaInstallDirectory);
 
         if (_options.DryRun)
         {
@@ -612,41 +615,41 @@ public sealed class MigrationService
                 Report("Старая и новая папки совпадают — данные останутся на месте.", report);
             else
             {
-                Report($"Будет перенесена папка: {LegacyInstallDirectory} -> {VellumInstallDirectory}", report);
+                Report($"Будет перенесена папка: {LegacyInstallDirectory} -> {AsteriaInstallDirectory}", report);
                 if (LegacyLibraryPath is not null)
-                    Report($"Библиотека: {LegacyLibraryPath} -> {Path.Combine(VellumInstallDirectory, "Library")}", report);
+                    Report($"Библиотека: {LegacyLibraryPath} -> {Path.Combine(AsteriaInstallDirectory, "Library")}", report);
             }
-            Report("Папки data и tools будут объединены с установленным Vellum.", report);
+            Report("Папки data и tools будут объединены с установленным Asteria.", report);
             return true;
         }
 
         if (inPlace)
         {
-            if (VellumExecutable is null)
+            if (AsteriaExecutable is null)
             {
                 // Installing over the legacy folder overwrites data/games.json, so
                 // keep the user's data and tools and put them back afterwards.
                 var backup = SnapshotLegacyUserData(report);
-                if (!EnsureVellumInstalled(report))
+                if (!EnsureAsteriaInstalled(report))
                 {
-                    Report("Vellum не установлен в старую папку.", report);
+                    Report("Asteria не установлен в старую папку.", report);
                     return false;
                 }
 
                 Detect();
                 if (backup is not null)
-                    RestoreSnapshot(backup, VellumInstallDirectory ?? LegacyInstallDirectory, report);
+                    RestoreSnapshot(backup, AsteriaInstallDirectory ?? LegacyInstallDirectory, report);
             }
 
             Report("Старая и новая папки совпадают — Library, data и tools уже на месте.", report);
             return true;
         }
 
-        if (VellumExecutable is null)
+        if (AsteriaExecutable is null)
         {
-            if (!EnsureVellumInstalled(report))
+            if (!EnsureAsteriaInstalled(report))
             {
-                Report("Vellum не установлен, но данные можно подготовить: создаю папку Vellum.", report);
+                Report("Asteria не установлен, но данные можно подготовить: создаю папку Asteria.", report);
             }
             else
             {
@@ -654,15 +657,15 @@ public sealed class MigrationService
             }
         }
 
-        if (!Directory.Exists(VellumInstallDirectory))
+        if (!Directory.Exists(AsteriaInstallDirectory))
         {
             try
             {
-                Directory.CreateDirectory(VellumInstallDirectory);
+                Directory.CreateDirectory(AsteriaInstallDirectory);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                Report($"Не удалось создать {VellumInstallDirectory}: {ex.Message}", report);
+                Report($"Не удалось создать {AsteriaInstallDirectory}: {ex.Message}", report);
                 return false;
             }
         }
@@ -672,7 +675,7 @@ public sealed class MigrationService
         if (_options.TransferLibrary && !string.IsNullOrWhiteSpace(LegacyLibraryPath)
             && Directory.Exists(LegacyLibraryPath))
         {
-            var newLibrary = Path.Combine(VellumInstallDirectory, "Library");
+            var newLibrary = Path.Combine(AsteriaInstallDirectory, "Library");
             var moved = TransferLibrary(LegacyLibraryPath!, newLibrary, report);
             success &= moved;
             if (moved)
@@ -685,12 +688,12 @@ public sealed class MigrationService
 
         success &= MergeFolder(
             Path.Combine(LegacyInstallDirectory, "data"),
-            Path.Combine(VellumInstallDirectory, "data"),
+            Path.Combine(AsteriaInstallDirectory, "data"),
             "data", report);
 
         success &= MergeFolder(
             Path.Combine(LegacyInstallDirectory, "tools"),
-            Path.Combine(VellumInstallDirectory, "tools"),
+            Path.Combine(AsteriaInstallDirectory, "tools"),
             "tools", report);
 
         return success;
@@ -700,7 +703,7 @@ public sealed class MigrationService
     {
         if (IsSamePath(source, target))
         {
-            Report("Библиотека уже находится в папке Vellum.", report);
+            Report("Библиотека уже находится в папке Asteria.", report);
             return true;
         }
 
@@ -799,7 +802,7 @@ public sealed class MigrationService
 
         if (IsSamePath(source, target))
         {
-            Report($"Папка {label} уже находится в Vellum.", report);
+            Report($"Папка {label} уже находится в Asteria.", report);
             return true;
         }
 
@@ -829,7 +832,7 @@ public sealed class MigrationService
 
         var backup = Path.Combine(
             Path.GetTempPath(),
-            "Vellum-Migrator",
+            "Asteria-Migrator",
             $"backup-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}");
 
         try
@@ -855,9 +858,9 @@ public sealed class MigrationService
 
     private bool RestoreInPlace(string snapshot, string targetDirectory, Action<string>? report)
     {
-        if (!EnsureVellumInstalled(report))
+        if (!EnsureAsteriaInstalled(report))
         {
-            Report("Не удалось установить Vellum в старую папку — резервная копия" +
+            Report("Не удалось установить Asteria в старую папку — резервная копия" +
                    $" сохранена в {snapshot}.", report);
             return false;
         }
@@ -865,7 +868,7 @@ public sealed class MigrationService
         Detect();
         var restoreTarget = Directory.Exists(targetDirectory)
             ? targetDirectory
-            : VellumInstallDirectory ?? targetDirectory;
+            : AsteriaInstallDirectory ?? targetDirectory;
 
         Report("Установка поверх старой папки: восстанавливаю data и tools...", report);
         RestoreSnapshot(snapshot, restoreTarget, report);
@@ -896,12 +899,12 @@ public sealed class MigrationService
         {
             if (LegacyExecutable is not null || LegacyInstallDirectory is not null)
             {
-                Report($"Портативная версия Nexora: {LegacyExecutable ?? LegacyInstallDirectory}", report);
+                Report($"Портативная версия: {LegacyExecutable ?? LegacyInstallDirectory}", report);
                 Report("Автоматическое удаление недоступно — удали старую папку вручную после проверки.", report);
                 return true;
             }
 
-            Report("Установленная Nexora не найдена — удалять нечего.", report);
+            Report("Старая версия не найдена — удалять нечего.", report);
             return true;
         }
 
@@ -911,7 +914,7 @@ public sealed class MigrationService
             return true;
         }
 
-        Report("Удаление старой версии Nexora (может потребоваться подтверждение UAC)...", report);
+        Report("Удаление старой версии лаунчера (может потребоваться подтверждение UAC)...", report);
         var startInfo = new ProcessStartInfo(LegacyUninstaller, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART")
         {
             UseShellExecute = false,
@@ -936,86 +939,86 @@ public sealed class MigrationService
         return process.ExitCode == 0;
     }
 
-    private bool LaunchVellum(Action<string>? report)
+    private bool LaunchAsteria(Action<string>? report)
     {
-        if (!EnsureVellumInstalled(report))
+        if (!EnsureAsteriaInstalled(report))
             return false;
 
         Detect();
-        if (VellumExecutable is null)
+        if (AsteriaExecutable is null)
         {
-            Report("Vellum не найден после установки. Установи Vellum-Setup вручную.", report);
+            Report("Asteria не найден после установки. Установи Asteria-Setup вручную.", report);
             return false;
         }
 
         if (_options.DryRun)
         {
-            Report($"Будет запущено: {VellumExecutable}", report);
+            Report($"Будет запущено: {AsteriaExecutable}", report);
             return true;
         }
 
         try
         {
             var bootstrapper = Path.Combine(
-                Path.GetDirectoryName(VellumExecutable) ?? string.Empty,
+                Path.GetDirectoryName(AsteriaExecutable) ?? string.Empty,
                 "Bootstrapper",
-                "Vellum.Bootstrapper.exe");
-            var launchTarget = File.Exists(bootstrapper) ? bootstrapper : VellumExecutable;
+                "Asteria.Bootstrapper.exe");
+            var launchTarget = File.Exists(bootstrapper) ? bootstrapper : AsteriaExecutable;
             var startInfo = new ProcessStartInfo(launchTarget)
             {
                 UseShellExecute = true,
-                WorkingDirectory = Path.GetDirectoryName(VellumExecutable) ?? string.Empty
+                WorkingDirectory = Path.GetDirectoryName(AsteriaExecutable) ?? string.Empty
             };
 
             Process.Start(startInfo);
-            Report($"Запущено: {VellumExecutable}", report);
+            Report($"Запущено: {AsteriaExecutable}", report);
             return true;
         }
         catch (Exception ex)
         {
-            Report($"Не удалось запустить {VellumExecutable}: {ex.Message}", report);
+            Report($"Не удалось запустить {AsteriaExecutable}: {ex.Message}", report);
             return false;
         }
     }
 
-    private bool EnsureVellumInstalled(Action<string>? report)
+    private bool EnsureAsteriaInstalled(Action<string>? report)
     {
         // The cached executable can be stale after an in-place uninstall.
         Detect();
 
-        var installedVersion = GetExecutableVersion(VellumExecutable);
-        var installerVersion = GetInstallerVersionNullable(VellumInstaller);
+        var installedVersion = GetExecutableVersion(AsteriaExecutable);
+        var installerVersion = GetInstallerVersionNullable(AsteriaInstaller);
 
-        if (VellumExecutable is not null)
+        if (AsteriaExecutable is not null)
         {
-            var installerIsNewer = VellumInstaller is not null
+            var installerIsNewer = AsteriaInstaller is not null
                                    && IsVersionNewer(installerVersion, installedVersion);
             if (!installerIsNewer)
                 return true;
 
-            Report($"Установлена версия Vellum {installedVersion}, обновляю до {installerVersion}.", report);
+            Report($"Установлена версия Asteria {installedVersion}, обновляю до {installerVersion}.", report);
         }
 
-        var targetDirectory = VellumInstallDirectory;
+        var targetDirectory = AsteriaInstallDirectory;
 
         if (_options.DryRun)
         {
-            Report(VellumInstaller is not null
-                ? $"Будет установлен Vellum из {VellumInstaller}"
-                : "Установщик Vellum не найден — будет скачана последняя версия.", report);
+            Report(AsteriaInstaller is not null
+                ? $"Будет установлен Asteria из {AsteriaInstaller}"
+                : "Установщик Asteria не найден — будет скачана последняя версия.", report);
             return true;
         }
 
-        if (VellumInstaller is null && _options.DownloadLatest)
+        if (AsteriaInstaller is null && _options.DownloadLatest)
         {
             var downloaded = DownloadLatestInstallerAsync(report).GetAwaiter().GetResult();
             if (downloaded is not null)
                 Detect();
         }
 
-        if (VellumInstaller is null)
+        if (AsteriaInstaller is null)
         {
-            Report("Установщик Vellum не найден. Скачай его вручную и запусти мигратор снова.", report);
+            Report("Установщик Asteria не найден. Скачай его вручную и запусти мигратор снова.", report);
             return false;
         }
 
@@ -1026,58 +1029,58 @@ public sealed class MigrationService
         if (!string.IsNullOrWhiteSpace(targetDirectory) && Directory.Exists(targetDirectory))
             backup = SnapshotFolders(targetDirectory, report);
 
-        Report($"Установка Vellum из {VellumInstaller}...", report);
+        Report($"Установка Asteria из {AsteriaInstaller}...", report);
         var arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART";
         if (!string.IsNullOrWhiteSpace(targetDirectory))
             arguments += $" /DIR=\"{NormalizeDirectory(targetDirectory)}\"";
 
         try
         {
-            var startInfo = new ProcessStartInfo(VellumInstaller, arguments)
+            var startInfo = new ProcessStartInfo(AsteriaInstaller, arguments)
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
-                WorkingDirectory = Path.GetDirectoryName(VellumInstaller) ?? string.Empty
+                WorkingDirectory = Path.GetDirectoryName(AsteriaInstaller) ?? string.Empty
             };
 
             using var process = Process.Start(startInfo);
             if (process is null)
             {
-                Report("Не удалось запустить установщик Vellum.", report);
+                Report("Не удалось запустить установщик Asteria.", report);
                 return false;
             }
 
             if (!process.WaitForExit(600_000))
             {
-                Report("Установщик Vellum не завершился за 10 минут.", report);
+                Report("Установщик Asteria не завершился за 10 минут.", report);
                 return false;
             }
 
             Report($"Установщик завершён с кодом {process.ExitCode}.", report);
             Detect();
 
-            if (VellumExecutable is null && !string.IsNullOrWhiteSpace(targetDirectory))
+            if (AsteriaExecutable is null && !string.IsNullOrWhiteSpace(targetDirectory))
             {
-                var expected = Path.Combine(NormalizeDirectory(targetDirectory), "Vellum.exe");
+                var expected = Path.Combine(NormalizeDirectory(targetDirectory), "Asteria.exe");
                 if (File.Exists(expected))
                 {
-                    VellumExecutable = expected;
-                    VellumInstallDirectory = Path.GetDirectoryName(expected);
+                    AsteriaExecutable = expected;
+                    AsteriaInstallDirectory = Path.GetDirectoryName(expected);
                 }
             }
 
             if (backup is not null)
             {
-                var restoreTarget = VellumInstallDirectory
+                var restoreTarget = AsteriaInstallDirectory
                                     ?? NormalizeDirectory(targetDirectory!);
                 RestoreSnapshot(backup, restoreTarget, report);
             }
 
-            return VellumExecutable is not null;
+            return AsteriaExecutable is not null;
         }
         catch (Exception ex)
         {
-            Report($"Не удалось установить Vellum: {ex.Message}", report);
+            Report($"Не удалось установить Asteria: {ex.Message}", report);
             return false;
         }
     }
@@ -1122,33 +1125,33 @@ public sealed class MigrationService
     }
 
     /// <summary>
-    /// Resolves and downloads the latest Vellum setup. GitHub Releases is the
+    /// Resolves and downloads the latest Asteria setup. GitHub Releases is the
     /// primary source; the static website manifest is used as a fallback.
     /// </summary>
     public async Task<string?> DownloadLatestInstallerAsync(
         Action<string>? report = null,
         CancellationToken cancellationToken = default)
     {
-        Report("Поиск последней версии Vellum...", report);
+        Report("Поиск последней версии Asteria...", report);
 
         var release = await FindLatestReleaseAsync(cancellationToken).ConfigureAwait(false);
         if (release is null)
         {
-            Report("Не удалось получить информацию о последней версии Vellum.", report);
+            Report("Не удалось получить информацию о последней версии Asteria.", report);
             return null;
         }
 
         Report($"Последняя версия: {release.Version ?? "неизвестна"} ({release.FileName}).", report);
 
-        var directory = Path.Combine(Path.GetTempPath(), "Vellum-Migrator", "downloads");
+        var directory = Path.Combine(Path.GetTempPath(), "Asteria-Migrator", "downloads");
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, release.FileName);
 
         if (File.Exists(path)
             && (release.Size <= 0 || new FileInfo(path).Length == release.Size)
-            && IsVellumInstaller(path))
+            && IsAsteriaInstaller(path))
         {
-            _options.VellumInstallerPath = path;
+            _options.AsteriaInstallerPath = path;
             Detect();
             Report($"Установщик уже скачан: {path}", report);
             return path;
@@ -1203,10 +1206,10 @@ public sealed class MigrationService
                 }
             }
 
-            if (!IsVellumInstaller(temporary))
+            if (!IsAsteriaInstaller(temporary))
             {
                 TryDelete(temporary);
-                Report("Скачанный файл не похож на установщик Vellum.", report);
+                Report("Скачанный файл не похож на установщик Asteria.", report);
                 return null;
             }
 
@@ -1214,7 +1217,7 @@ public sealed class MigrationService
                 File.Delete(path);
             File.Move(temporary, path);
 
-            _options.VellumInstallerPath = path;
+            _options.AsteriaInstallerPath = path;
             Detect();
             Report($"Скачано: {path}", report);
             return path;
@@ -1443,7 +1446,7 @@ public sealed class MigrationService
 
             var isLegacyBrand = LegacyBrands.Any(brand =>
                 displayName.StartsWith(brand, StringComparison.OrdinalIgnoreCase));
-            if (!isLegacyBrand && !string.Equals(displayName, "Vellum", StringComparison.OrdinalIgnoreCase))
+            if (!isLegacyBrand && !string.Equals(displayName, "Asteria", StringComparison.OrdinalIgnoreCase))
                 continue;
 
             if (!string.IsNullOrWhiteSpace(entry.InstallLocation)
@@ -1532,25 +1535,25 @@ public sealed class MigrationService
         return separator > 0 ? command[..separator] : command;
     }
 
-    private string? FindVellumExecutable()
+    private string? FindAsteriaExecutable()
     {
         if (!string.IsNullOrWhiteSpace(_options.InstallDirectory))
         {
-            var selected = Path.Combine(NormalizeDirectory(_options.InstallDirectory), "Vellum.exe");
+            var selected = Path.Combine(NormalizeDirectory(_options.InstallDirectory), "Asteria.exe");
             if (File.Exists(selected))
                 return selected;
         }
 
-        var standard = Path.Combine(_options.InstallRoot, "Vellum", "Vellum.exe");
+        var standard = Path.Combine(_options.InstallRoot, "Asteria", "Asteria.exe");
         if (File.Exists(standard))
             return standard;
 
-        var uninstaller = FindUninstallerByDisplayName("Vellum", exact: true);
+        var uninstaller = FindUninstallerByDisplayName("Asteria", exact: true);
         var directory = Path.GetDirectoryName(uninstaller);
         if (directory is null)
             return null;
 
-        var executable = Path.Combine(directory, "Vellum.exe");
+        var executable = Path.Combine(directory, "Asteria.exe");
         return File.Exists(executable) ? executable : null;
     }
 
@@ -1577,7 +1580,7 @@ public sealed class MigrationService
         candidates.Add(downloads);
         candidates.Add(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Desktop"));
-        candidates.Add(Path.Combine(Path.GetTempPath(), "Vellum-Migrator", "downloads"));
+        candidates.Add(Path.Combine(Path.GetTempPath(), "Asteria-Migrator", "downloads"));
 
         foreach (var drive in DriveInfo.GetDrives())
         {
@@ -1593,8 +1596,8 @@ public sealed class MigrationService
                     continue;
 
                 var found = Directory
-                    .EnumerateFiles(directory, "Vellum-Setup-*.exe")
-                    .Where(IsVellumInstaller)
+                    .EnumerateFiles(directory, "Asteria-Setup-*.exe")
+                    .Where(IsAsteriaInstaller)
                     .OrderByDescending(File.GetLastWriteTimeUtc)
                     .FirstOrDefault();
 
@@ -1632,7 +1635,7 @@ public sealed class MigrationService
                 Directory.CreateDirectory(directory);
 
             var builder = new StringBuilder();
-            builder.AppendLine($"Vellum Migrator {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            builder.AppendLine($"Asteria Migrator {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             builder.AppendLine($"Профиль: {TargetProfile}");
             foreach (var message in _messages)
                 builder.AppendLine(message);
@@ -1651,7 +1654,7 @@ public sealed class MigrationService
         var settingsPath = Path.Combine(TargetProfile, "settings.json");
         if (!File.Exists(settingsPath))
         {
-            // A first Vellum start without a migrated profile would otherwise show
+            // A first Asteria start without a migrated profile would otherwise show
             // the setup wizard and pick an empty default library instead of the
             // folder that was just moved.
             try
@@ -1949,7 +1952,7 @@ public sealed class MigrationService
     private static HttpClient CreateHttpClient()
     {
         var client = new HttpClient { Timeout = TimeSpan.FromMinutes(20) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Vellum-Migrator/1.2");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Asteria-Migrator/1.2");
         return client;
     }
 

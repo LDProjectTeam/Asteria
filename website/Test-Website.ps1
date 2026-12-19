@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $site = (Resolve-Path -LiteralPath $SiteRoot).Path
-$baseUrl = 'https://ldprojectteam.github.io/Vellum/'
+$baseUrl = 'https://ldprojectteam.github.io/Asteria/'
 $errors = [System.Collections.Generic.List[string]]::new()
 $titles = @{}
 $descriptions = @{}
@@ -59,11 +59,11 @@ $requiredFiles = @(
     'uk/download.html',
     'uk/changelog.html',
     'uk/support.html',
-    'assets/vellum-og.jpg',
-    'assets/vellum-logo.png',
-    'assets/vellum-icon-192.png',
-    'assets/vellum-catalog.png',
-    'vellum.ico'
+    'assets/asteria-og.jpg',
+    'assets/asteria-logo.png',
+    'assets/asteria-icon-192.png',
+    'assets/asteria-catalog.png',
+    'asteria.ico'
 )
 foreach ($relative in $requiredFiles) {
     $path = Join-Path $site $relative
@@ -225,8 +225,8 @@ foreach ($file in $htmlFiles) {
 
         if ($pathPart.StartsWith('/')) {
             $relativeTarget = $pathPart.TrimStart('/')
-            if ($relativeTarget.StartsWith('Vellum/')) {
-                $relativeTarget = $relativeTarget.Substring('Vellum/'.Length)
+            if ($relativeTarget.StartsWith('Asteria/')) {
+                $relativeTarget = $relativeTarget.Substring('Asteria/'.Length)
             }
             $target = Join-Path $site $relativeTarget
         } else {

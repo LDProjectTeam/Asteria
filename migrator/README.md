@@ -1,30 +1,30 @@
-# Vellum Migrator
+# Asteria Migrator
 
-Отдельный переносимый exe для перехода с Nexora на Vellum.
+Отдельный переносимый exe для перехода с Vellum или Nexora на Asteria.
 
 ## Что делает
 
-1. Находит старый профиль `%APPDATA%\Nexora` (или `%APPDATA%\GameVault`).
-2. Находит старую установку: стандартную папку, `Nexora`/`GameVault` в корне любого диска, `Programs\Nexora`, `%ProgramFiles%` или запись в реестре.
-3. Переносит профиль в `%APPDATA%\Vellum`:
+1. Находит старый профиль `%APPDATA%\Vellum` (или `%APPDATA%\GameVault`).
+2. Находит старую установку: стандартную папку, `Vellum`/`Nexora`/`GameVault` в корне любого диска, `Programs\Vellum`, `%ProgramFiles%` или запись в реестре.
+3. Переносит профиль в `%APPDATA%\Asteria`:
    - копирует все остальные файлы (артворк, кэш, торренты, логи);
-   - объединяет `settings.json` и `library.json`, не затирая уже добавленные в Vellum игры;
-   - старый профиль переименовывается в `Nexora.backup` (или `GameVault.backup`), чтобы Vellum не создавал дубликаты при старте.
-4. Переносит пользовательские данные из старой папки в папку установленного Vellum:
-   - `Library` перемещается в `<папка Vellum>\Library` (на том же диске — мгновенно, между дисками — копированием);
+   - объединяет `settings.json` и `library.json`, не затирая уже добавленные в Asteria игры;
+   - старый профиль переименовывается в `Vellum.backup` (или `GameVault.backup`), чтобы Asteria не создавал дубликаты при старте.
+4. Переносит пользовательские данные из старой папки в папку установленного Asteria:
+   - `Library` перемещается в `<папка Asteria>\Library` (на том же диске — мгновенно, между дисками — копированием);
    - `data` и `tools` объединяются с установленными;
    - в `settings.json` и `library.json` обновляются пути на новую библиотеку.
-5. Если Vellum не установлен, скачивает последнюю версию с GitHub Releases (резервный источник — `releases.json` сайта) и ставит её тихо в выбранную папку.
-6. По желанию удаляет старую версию Nexora.
-7. По желанию запускает Vellum.
+5. Если Asteria не установлен, скачивает последнюю версию с GitHub Releases (резервный источник — `releases.json` сайта) и ставит её тихо в выбранную папку.
+6. По желанию удаляет старую версию лаунчера.
+7. По желанию запускает Asteria.
 
 Старые данные не удаляются, пока не будут успешно скопированы. Резервные копии `settings.json` и `library.json` сохраняются рядом как `*.pre-migration`.
 
-## Куда установится Vellum
+## Куда установится Asteria
 
-- По умолчанию: `%LocalAppData%\Programs\Vellum` (например, `C:\Users\<имя>\AppData\Local\Programs\Vellum`).
+- По умолчанию: `%LocalAppData%\Programs\Asteria` (например, `C:\Users\<имя>\AppData\Local\Programs\Asteria`).
 - В окне мигратора путь можно изменить кнопкой «Обзор…».
-- Галочка «Установить в папку Nexora» подставляет старый каталог (например, `D:\Nexora`) и включает удаление старой версии. Перед установкой `data` и `tools` сохраняются и затем возвращаются на место.
+- Галочка «Установить в папку старого лаунчера» подставляет старый каталог (например, `D:\Vellum`) и включает удаление старой версии. Перед установкой `data` и `tools` сохраняются и затем возвращаются на место.
 - Выбранный путь передаётся установщику как `/DIR="..."`.
 
 ## Сборка
@@ -33,7 +33,7 @@
 powershell -NoProfile -ExecutionPolicy Bypass -File .\migrator\Build-Migrator.ps1
 ```
 
-Результат: `artifacts\migrator\Vellum-Migrator.exe` (single-file, self-contained, win-x64).
+Результат: `artifacts\migrator\Asteria-Migrator.exe` (single-file, self-contained, win-x64).
 
 ## Запуск
 
@@ -42,9 +42,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\migrator\Build-Migrator.ps
 Тихий режим:
 
 ```powershell
-.\Vellum-Migrator.exe --silent
-.\Vellum-Migrator.exe --silent --uninstall-old --no-launch
-.\Vellum-Migrator.exe --silent --dry-run
+.\Asteria-Migrator.exe --silent
+.\Asteria-Migrator.exe --silent --uninstall-old --no-launch
+.\Asteria-Migrator.exe --silent --dry-run
 ```
 
 | Параметр | Значение |
@@ -56,21 +56,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\migrator\Build-Migrator.ps
 | `--no-library` | не переносить папку `Library` |
 | `--copy-library` | скопировать `Library`, а не переместить |
 | `--no-download` | не скачивать установщик автоматически |
-| `--uninstall-old` | удалить старую версию Nexora |
-| `--no-launch` | не запускать Vellum после переноса |
-| `--installer <path>` | явно указать `Vellum-Setup-*.exe` |
-| `--install-dir <path>` | куда установить Vellum (передаётся setup как `/DIR`) |
+| `--uninstall-old` | удалить старую версию лаунчера |
+| `--no-launch` | не запускать Asteria после переноса |
+| `--installer <path>` | явно указать `Asteria-Setup-*.exe` |
+| `--install-dir <path>` | куда установить Asteria (передаётся setup как `/DIR`) |
 | `--roaming <path>` | другой каталог профилей (для проверки) |
 | `--install-root <path>` | другой каталог установки (для проверки) |
 | `--log <path>` | файл журнала |
 | `--help` | справка |
 
-Журнал по умолчанию: `%TEMP%\Vellum-Migrator.log`.
+Журнал по умолчанию: `%TEMP%\Asteria-Migrator.log`.
 
 ## Безопасность
 
 - Профиль копируется, а старая папка профиля переименовывается в резервную копию.
 - `Library` перемещается; при ошибке копирования старая папка остаётся. `--copy-library` оставляет её целиком.
-- Существующие файлы в `%APPDATA%\Vellum` не теряются: JSON объединяется, остальное обновляется с резервной копией.
+- Существующие файлы в `%APPDATA%\Asteria` не теряются: JSON объединяется, остальное обновляется с резервной копией.
 - Удаление старой версии выключено по умолчанию и может запросить UAC.
 - Удаление старой версии пропускается, если библиотеку не удалось перенести.

@@ -1,3 +1,3 @@
-module vellum/artwork-search
+module asteria/artwork-search
 
 go 1.23

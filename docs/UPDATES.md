@@ -1,6 +1,6 @@
-# Vellum update system
+# Asteria update system
 
-Vellum updates installed games from signed **file manifests** and updates the launcher
+Asteria updates installed games from signed **file manifests** and updates the launcher
 itself through a signed **package manifest** + standalone bootstrapper. There is no
 binary delta layer in this version; changed files are downloaded whole. That is stated
 explicitly so a per-file diff is never presented as a binary patch.
@@ -18,11 +18,11 @@ explicitly so a per-file diff is never presented as a binary patch.
 | Transactional install + rollback | `UpdateInstaller` |
 | Check + queue orchestration | `GameUpdateService` |
 | Launcher self-update | `LauncherUpdateService` |
-| Package swap while Vellum is closed | `Vellum.Bootstrapper` + `LauncherPackageInstaller` |
+| Package swap while Asteria is closed | `Asteria.Bootstrapper` + `LauncherPackageInstaller` |
 
 ## Configuration
 
-`settings.json` (in `%APPDATA%\Vellum`, or `VELLUM_DATA_DIR` when set):
+`settings.json` (in `%APPDATA%\Asteria`, or `ASTERIA_DATA_DIR` when set):
 
 ```json
 {
@@ -44,7 +44,7 @@ explicitly so a per-file diff is never presented as a binary patch.
 ```
 
 `MaxDownloadSpeedBps = 0` is unlimited. `UpdateManifestBaseUrl` is only a convention:
-when a catalog entry has no manifest URL Vellum requests
+when a catalog entry has no manifest URL Asteria requests
 `{base}/{gameId}/{channel}/manifest.json`. A game can also declare its own
 `manifestUrl` (supports `{channel}` and `{gameId}` placeholders).
 
@@ -97,8 +97,8 @@ supported:
 1. **Detached headers** (recommended for plain manifest files):
 
 ```text
-X-Vellum-Signature: <base64 RSA PKCS#1 v1.5 SHA-256 signature>
-X-Vellum-Key-Id: publisher-key-1
+X-Asteria-Signature: <base64 RSA PKCS#1 v1.5 SHA-256 signature>
+X-Asteria-Key-Id: publisher-key-1
 ```
 
 2. **Signed envelope**:
@@ -121,10 +121,10 @@ $rsa.ImportFromPem((Get-Content "publisher-private.pem" -Raw))
 $sig = [Convert]::ToBase64String($rsa.SignData(
     $payload, [Security.Cryptography.HashAlgorithmName]::SHA256,
     [Security.Cryptography.RSASignaturePadding]::Pkcs1))
-# PUT manifest.json with X-Vellum-Signature: $sig
+# PUT manifest.json with X-Asteria-Signature: $sig
 ```
 
-The private key exists only in the publisher pipeline. Vellum never receives it.
+The private key exists only in the publisher pipeline. Asteria never receives it.
 
 ### Future binary deltas
 
@@ -139,25 +139,25 @@ per-file diff must not be called a binary delta update.
 
 ## Bootstrapper entry point
 
-`Vellum.Bootstrapper.exe` is the mandatory user entry point. The installer, Start Menu
+`Asteria.Bootstrapper.exe` is the mandatory user entry point. The installer, Start Menu
 shortcut, desktop shortcut and the portable launcher route to it. A direct launch of
-`Vellum.exe` is redirected through the bootstrapper once; a one-time IPC handshake
+`Asteria.exe` is redirected through the bootstrapper once; a one-time IPC handshake
 prevents a loop. The main process itself does not spawn the bootstrapper on a normal
 start.
 
 Startup order:
 
-1. The bootstrapper acquires `Local\Vellum.Bootstrapper.SingleInstance`.
+1. The bootstrapper acquires `Local\Asteria.Bootstrapper.SingleInstance`.
 2. It recovers an interrupted launcher transaction (uncommitted journal).
 3. It checks the signed launcher manifest and updates the bootstrapper first when a
    newer bootstrapper is offered.
 4. It downloads, verifies and applies the launcher package.
-5. It verifies `Vellum.exe`, the runtime files and the installed manifest hashes.
-6. It starts `Vellum.exe` with the original user arguments and working directory.
-7. It exits. Vellum only creates its window after the result of this sequence.
+5. It verifies `Asteria.exe`, the runtime files and the installed manifest hashes.
+6. It starts `Asteria.exe` with the original user arguments and working directory.
+7. It exits. Asteria only creates its window after the result of this sequence.
 
 The window shows: Checking for updates..., No updates available., Checking integrity...,
-All checks passed., Downloading update, Installing update, Verifying files, Starting Vellum...
+All checks passed., Downloading update, Installing update, Verifying files, Starting Asteria...
 and Update failed, including progress, speed, remaining time and the error. A fast run
 keeps the accurate final status on screen until the window has been visible for at least
 1.2 seconds; the update/integrity workflow itself is never delayed. Errors, Retry and
@@ -165,17 +165,17 @@ Start previous are shown immediately, and the window stays open for the user's c
 The previous version can be started only when the transaction was rolled back
 successfully; a failed mandatory update cannot start a damaged launcher.
 
-If a direct `Vellum.exe` launch starts the bootstrapper but no health marker appears
-within 20 seconds (or the bootstrapper exits early), Vellum shows an explicit error with
-three choices: retry the bootstrapper, start Vellum directly, or close. It never starts
+If a direct `Asteria.exe` launch starts the bootstrapper but no health marker appears
+within 20 seconds (or the bootstrapper exits early), Asteria shows an explicit error with
+three choices: retry the bootstrapper, start Asteria directly, or close. It never starts
 the launcher automatically after the timeout.
 
-The bootstrapper forwards all unknown arguments to `Vellum.exe` and keeps its working
+The bootstrapper forwards all unknown arguments to `Asteria.exe` and keeps its working
 directory. It owns `--bootstrapper-child` (loop prevention, not authentication),
 `--apply-self` (the bootstrapper replacement mode) and `--skip-self-update` (prevents
 an immediate self-update loop). The actual launch confirmation is a random one-time
 token written over the child process' inherited standard-input pipe; it is never placed
-in the command line or an environment variable. Setting `VELLUM_BOOTSTRAPPED` or passing
+in the command line or an environment variable. Setting `ASTERIA_BOOTSTRAPPED` or passing
 `--bootstrapped` manually does not bypass the bootstrapper. `--allow-direct` exists only
 in Debug builds; Release ignores it.
 
@@ -186,7 +186,7 @@ The launcher manifest can include a bootstrapper section:
 ```json
 "bootstrapper": {
   "version": "1.0.72",
-  "url": "https://updates.example.com/launcher/1.0.72/Vellum.Bootstrapper.exe",
+  "url": "https://updates.example.com/launcher/1.0.72/Asteria.Bootstrapper.exe",
   "size": 77488192,
   "sha256": "...64 hex..."
 }
@@ -200,7 +200,7 @@ writes a health marker after its window initializes; if it does not report healt
 within 15 seconds, the old EXE is restored and started. If anything fails it restores
 the backup and starts the old bootstrapper. Two failed attempts for the same version
 within ten minutes stop the automatic self-update loop; the current working
-bootstrapper still starts Vellum.
+bootstrapper still starts Asteria.
 
 The launcher package may not contain `Bootstrapper/` files; bootstrapper updates use
 the dedicated section above.
@@ -217,7 +217,7 @@ Minimum endpoints:
 | GET | launcher `packageUrl` | Launcher zip package |
 
 Range requests (`Range: bytes=N-`) should be supported for resumable downloads.
-If a server ignores Range, Vellum restarts that file from zero safely. ETag/caching is
+If a server ignores Range, Asteria restarts that file from zero safely. ETag/caching is
 optional.
 
 Recommended storage layout:
@@ -232,8 +232,8 @@ updates/
     example-game/beta/manifest.json
   launcher/
     manifest.json
-    1.0.72/Vellum-1.0.72.zip
-    1.0.72/Vellum.Bootstrapper.exe
+    1.0.72/Asteria-1.0.72.zip
+    1.0.72/Asteria.Bootstrapper.exe
 ```
 
 Manifests may list files from any host as long as URLs are absolute HTTP(S).
@@ -245,13 +245,13 @@ Manifests may list files from any host as long as URLs are absolute HTTP(S).
 * Aggregate speed limit (`MaxDownloadSpeedBps`).
 * Pause/resume/cancel; queued jobs survive launcher restarts.
 * Partial files are stored outside the live install in
-  `{library}\.vellum-updates\{gameId}\partial\...part` (AppData fallback when the
+  `{library}\.asteria-updates\{gameId}\partial\...part` (AppData fallback when the
   game is at a volume root).
 * HTTP Range resumes partial files. Completed files are verified and moved to
-  `.vellum-updates\{gameId}\payload`.
+  `.asteria-updates\{gameId}\payload`.
 * Transient network errors retry with exponential backoff. No network leaves the
   update paused with the partial payload intact.
-* A cross-process lock file prevents two Vellum instances updating the same game.
+* A cross-process lock file prevents two Asteria instances updating the same game.
 
 ## Install transaction
 
@@ -278,20 +278,20 @@ Launcher manifest:
 ```json
 {
   "schemaVersion": 1,
-  "appId": "vellum-launcher",
+  "appId": "asteria-launcher",
   "version": "1.0.72",
   "channel": "stable",
-  "packageUrl": "https://updates.example.com/launcher/1.0.72/Vellum.zip",
+  "packageUrl": "https://updates.example.com/launcher/1.0.72/Asteria.zip",
   "packageSize": 12345678,
   "packageSha256": "...64 hex...",
-  "entryPoint": "Vellum.exe",
+  "entryPoint": "Asteria.exe",
   "files": [
-    { "path": "Vellum.exe", "size": 1048576, "sha256": "...", "url": "" }
+    { "path": "Asteria.exe", "size": 1048576, "sha256": "...", "url": "" }
   ],
   "deletedFiles": [ "old-file.dll" ],
   "bootstrapper": {
     "version": "1.0.72",
-    "url": "https://updates.example.com/launcher/1.0.72/Vellum.Bootstrapper.exe",
+    "url": "https://updates.example.com/launcher/1.0.72/Asteria.Bootstrapper.exe",
     "size": 77488192,
     "sha256": "...64 hex..."
   },
@@ -301,9 +301,9 @@ Launcher manifest:
 
 The zip is downloaded with Range resume, its SHA-256 is verified, and only entries
 listed in the signed manifest are extracted (zip-slip is rejected). On a normal launch
-the bootstrapper performs this update itself before `Vellum.exe` starts. When the
+the bootstrapper performs this update itself before `Asteria.exe` starts. When the
 running launcher asks to restart, it writes a request and starts the bootstrapper; the
-bootstrapper applies it and starts Vellum. The launcher never changes its own files.
+bootstrapper applies it and starts Asteria. The launcher never changes its own files.
 On failure it restores the backup. Two consecutive failures for the same version stop
 automatic retries to prevent an update loop.
 User settings live in AppData and are never part of the package.
@@ -318,19 +318,19 @@ manifest URL configured in `LauncherUpdateManifestUrl`. To use GitHub as the upd
 feed, publish these assets in every latest release:
 
 - `launcher-manifest.json` — signed `SignedManifestEnvelope` (payload + RSA signature);
-- `Vellum-Launcher-<version>.zip` — launcher files at the archive root, without
+- `Asteria-Launcher-<version>.zip` — launcher files at the archive root, without
   `Bootstrapper/`;
-- `Vellum.Bootstrapper.exe` — the matching single-file bootstrapper.
+- `Asteria.Bootstrapper.exe` — the matching single-file bootstrapper.
 
 The stable manifest URL is:
 
 ```text
-https://github.com/LDProjectTeam/Vellum/releases/latest/download/launcher-manifest.json
+https://github.com/LDProjectTeam/Asteria/releases/latest/download/launcher-manifest.json
 ```
 
 The manifest references its package and bootstrapper with explicit tag URLs. The
 publisher public key must be present in `UpdateTrustedPublicKeys`. The private key
-stays outside the repository (`%USERPROFILE%\.vellum\keys\vellum-release-private.pem`)
+stays outside the repository (`%USERPROFILE%\.asteria\keys\asteria-release-private.pem`)
 and must be backed up; losing it prevents signing future updates.
 
 `tools/ReleaseFeedTool` builds and verifies the three assets. Existing installations

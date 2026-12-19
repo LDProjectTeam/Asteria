@@ -1,12 +1,12 @@
 (() => {
-  const locale = window.VellumLocale || { lang: 'ru', translate: (value) => value };
+  const locale = window.AsteriaLocale || { lang: 'ru', translate: (value) => value };
   const t = locale.translate;
   const intlLocale = locale.lang === 'en' ? 'en-US' : locale.lang === 'ua' ? 'uk-UA' : 'ru-RU';
   const menuButton = document.querySelector('.menu-toggle');
   const navigation = document.querySelector('.main-nav');
   const siteBase = new URL(document.documentElement.dataset.siteBase || './', location.href);
   const resolveSiteUrl = (value) => new URL(value, siteBase).href;
-  const DEFAULT_DOWNLOAD_VERSION = '1.0.84';
+  const DEFAULT_DOWNLOAD_VERSION = '1.0.85';
   let releaseData = null;
   let pendingDownloadDialog = false;
   let downloadDialog = null;
@@ -109,8 +109,8 @@
   const buildDownloadOptions = (data) => {
     const current = data?.current || {};
     const version = current.version || DEFAULT_DOWNLOAD_VERSION;
-    const installerUrl = current.installer || `downloads/Vellum-Setup-${version}-win-x64.exe`;
-    const installerName = current.filename || installerUrl.split('/').pop() || `Vellum-Setup-${version}-win-x64.exe`;
+    const installerUrl = current.installer || `downloads/Asteria-Setup-${version}-win-x64.exe`;
+    const installerName = current.filename || installerUrl.split('/').pop() || `Asteria-Setup-${version}-win-x64.exe`;
     const base = installerUrl.includes('/') ? installerUrl.slice(0, installerUrl.lastIndexOf('/') + 1) : '';
     const declared = current.downloads || {};
     const resolve = (key, fallbackName, fallbackSize) => {
@@ -126,9 +126,9 @@
     return {
       version,
       installer: resolve('installer', installerName, current.sizeBytes),
-      msi: resolve('msi', `Vellum-${version}-win-x64.msi`, null),
-      portable: resolve('portable', `Vellum-Portable-${version}-win-x64.zip`, null),
-      migrator: resolve('migrator', 'Vellum-Migrator.exe', null),
+      msi: resolve('msi', `Asteria-${version}-win-x64.msi`, null),
+      portable: resolve('portable', `Asteria-Portable-${version}-win-x64.zip`, null),
+      migrator: resolve('migrator', 'Asteria-Migrator.exe', null),
       checksums: resolve('checksums', 'SHA256SUMS.txt', null)
     };
   };
@@ -205,7 +205,7 @@
   const renderDownloadOptions = () => {
     const dialog = ensureDownloadDialog();
     const downloads = buildDownloadOptions(releaseData);
-    dialog.title.textContent = `${t('Скачать Vellum')} ${downloads.version}`;
+    dialog.title.textContent = `${t('Скачать Asteria')} ${downloads.version}`;
     dialog.options.replaceChildren();
     dialog.checksum.hidden = true;
 
@@ -218,7 +218,7 @@
         message.className = 'download-options-error';
         message.append(`${t('Не удалось загрузить список файлов. Откройте страницу релизов.')} `);
         const fallback = document.createElement('a');
-        fallback.href = 'https://github.com/LDProjectTeam/Vellum/releases/latest';
+        fallback.href = 'https://github.com/LDProjectTeam/Asteria/releases/latest';
         fallback.target = '_blank';
         fallback.rel = 'noopener';
         fallback.textContent = t('Открыть релизы на GitHub');
@@ -231,8 +231,8 @@
     const specs = [
       { key: 'installer', title: 'Установщик (EXE)', note: 'Обычная установка в профиль пользователя', badge: 'Рекомендуется' },
       { key: 'msi', title: 'MSI-пакет', note: 'Установка через Windows Installer' },
-      { key: 'portable', title: 'Портативная версия (ZIP)', note: 'Распаковать и запустить Vellum.exe' },
-      { key: 'migrator', title: 'Мигратор с Nexora', note: 'Перенос профиля и библиотеки' }
+      { key: 'portable', title: 'Портативная версия (ZIP)', note: 'Распаковать и запустить Asteria.exe' },
+      { key: 'migrator', title: 'Мигратор профиля', note: 'Перенос профиля и библиотеки' }
     ];
 
     specs.forEach((spec) => {
@@ -429,10 +429,10 @@
     copyButton.addEventListener('click', async () => {
       const status = document.querySelector('[data-copy-status]');
       try {
-        await navigator.clipboard.writeText('%APPDATA%\\Vellum');
+        await navigator.clipboard.writeText('%APPDATA%\\Asteria');
         status.textContent = t('Путь скопирован');
       } catch {
-        status.textContent = t('Скопируй путь вручную: %APPDATA%\\Vellum');
+        status.textContent = t('Скопируй путь вручную: %APPDATA%\\Asteria');
       }
     });
   }

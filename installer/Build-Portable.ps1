@@ -5,10 +5,10 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path $PSScriptRoot -Parent
-$project = Join-Path $root 'src\Vellum.App\Vellum.App.csproj'
+$project = Join-Path $root 'src\Asteria.App\Asteria.App.csproj'
 $outputDir = Join-Path $root 'artifacts\portable'
 $stageDir = Join-Path $root ('.portable-stage-' + $PID)
-$appStage = Join-Path $stageDir 'Vellum'
+$appStage = Join-Path $stageDir 'Asteria'
 
 $candidateDotnet = @(
     (Join-Path $root '.dotnet\dotnet.exe'),
@@ -42,14 +42,14 @@ try {
     & $dotnet @publishArgs
     if ($LASTEXITCODE -ne 0) { throw ".NET publish failed with exit code $LASTEXITCODE." }
 
-    if (-not (Test-Path (Join-Path $appStage 'Vellum.exe'))) {
+    if (-not (Test-Path (Join-Path $appStage 'Asteria.exe'))) {
         throw "Published application executable was not found in $appStage."
     }
-    if (-not (Test-Path (Join-Path $appStage 'Bootstrapper\Vellum.Bootstrapper.exe'))) {
+    if (-not (Test-Path (Join-Path $appStage 'Bootstrapper\Asteria.Bootstrapper.exe'))) {
         throw "Published bootstrapper was not found in $appStage\Bootstrapper."
     }
 
-    $zipName = "Vellum-Portable-$version-win-x64.zip"
+    $zipName = "Asteria-Portable-$version-win-x64.zip"
     $zipPath = Join-Path $outputDir $zipName
     if (Test-Path $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
 

@@ -5,8 +5,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path $PSScriptRoot -Parent
-$project = Join-Path $root 'src\Vellum.App\Vellum.App.csproj'
-$wxs = Join-Path $PSScriptRoot 'Vellum.wxs'
+$project = Join-Path $root 'src\Asteria.App\Asteria.App.csproj'
+$wxs = Join-Path $PSScriptRoot 'Asteria.wxs'
 $outputDir = Join-Path $root 'artifacts\msi'
 $stageDir = Join-Path $root ('.msi-stage-' + $PID)
 $appStage = Join-Path $stageDir 'app'
@@ -66,10 +66,10 @@ try {
     )
     & $dotnet @publishArgs
     if ($LASTEXITCODE -ne 0) { throw ".NET publish failed with exit code $LASTEXITCODE." }
-    if (-not (Test-Path (Join-Path $appStage 'Vellum.exe'))) {
+    if (-not (Test-Path (Join-Path $appStage 'Asteria.exe'))) {
         throw "Published application executable was not found in $appStage."
     }
-    if (-not (Test-Path (Join-Path $appStage 'Bootstrapper\Vellum.Bootstrapper.exe'))) {
+    if (-not (Test-Path (Join-Path $appStage 'Bootstrapper\Asteria.Bootstrapper.exe'))) {
         throw "Published bootstrapper was not found in $appStage\Bootstrapper."
     }
 
@@ -88,10 +88,10 @@ try {
     & $candle @candleArgs
     if ($LASTEXITCODE -ne 0) { throw "candle.exe failed with exit code $LASTEXITCODE." }
 
-    $msiPath = Join-Path $outputDir "Vellum-$version-win-x64.msi"
+    $msiPath = Join-Path $outputDir "Asteria-$version-win-x64.msi"
     if (Test-Path $msiPath) { Remove-Item -LiteralPath $msiPath -Force }
 
-    & $light -sval -out $msiPath (Join-Path $objDir 'Vellum.wixobj') (Join-Path $objDir 'harvest.wixobj')
+    & $light -sval -out $msiPath (Join-Path $objDir 'Asteria.wixobj') (Join-Path $objDir 'harvest.wixobj')
     if ($LASTEXITCODE -ne 0) { throw "light.exe failed with exit code $LASTEXITCODE." }
 
     Write-Host "MSI created: $msiPath"

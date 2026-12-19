@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Vellum Launcher
+title Asteria Launcher
 cd /d "%~dp0"
 
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0Run-Launcher.ps1" %*

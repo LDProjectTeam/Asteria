@@ -1,0 +1,942 @@
+<UserControl x:Class="Asteria.App.Views.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:views="clr-namespace:Asteria.App.Views"
+             xmlns:vm="clr-namespace:Asteria.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:MainViewModel}">
+
+    <UserControl.Resources>
+        <Style x:Key="CatalogScrollViewerStyle"
+               TargetType="ScrollViewer"
+               BasedOn="{StaticResource {x:Type ScrollViewer}}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollViewer">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <ScrollContentPresenter Grid.Column="0" Grid.Row="0"
+                                                    CanContentScroll="{TemplateBinding CanContentScroll}" />
+                            <ScrollBar x:Name="PART_VerticalScrollBar"
+                                       Grid.Column="1" Grid.Row="0"
+                                       Width="12"
+                                       Margin="0,8,0,8"
+                                       Value="{TemplateBinding VerticalOffset}"
+                                       Maximum="{TemplateBinding ScrollableHeight}"
+                                       ViewportSize="{TemplateBinding ViewportHeight}"
+                                       Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"
+                                       Opacity="0.8" />
+                            <ScrollBar x:Name="PART_HorizontalScrollBar"
+                                       Grid.Column="0" Grid.Row="1"
+                                       Orientation="Horizontal"
+                                       Value="{TemplateBinding HorizontalOffset}"
+                                       Maximum="{TemplateBinding ScrollableWidth}"
+                                       ViewportSize="{TemplateBinding ViewportWidth}"
+                                       Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}"
+                                       Opacity="0.8" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FeaturedCarouselButton" TargetType="Button">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Background" Value="#66141415" />
+            <Setter Property="BorderBrush" Value="#40FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="#E6FFFFFF" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource AsteriaFocusVisualStyle}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="CarouselBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="CarouselBorder" Property="Background" Value="#B3141415" />
+                                <Setter Property="Foreground" Value="{StaticResource PureWhiteBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Opacity" Value="0.65" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Home discovery modes sit in one equal-width row so they never need a
+             horizontal scrollbar. Each mode carries a line icon to speed up scanning,
+             and the selected one gets a filled surface plus a small bottom marker. -->
+        <Style x:Key="DiscoveryTabButtonStyle" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource AsteriaFocusVisualStyle}" />
+            <Setter Property="Background" Value="{StaticResource SurfaceLowerBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="TabRoot" RenderTransformOrigin="0.5,0.5">
+                            <Grid.RenderTransform>
+                                <ScaleTransform x:Name="TabScale" ScaleX="1" ScaleY="1" />
+                            </Grid.RenderTransform>
+                            <Border x:Name="TabBorder"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="9" />
+                            <!-- Overlays keep hover/selected transitions smooth without
+                                 swapping brushes, so state combinations never fight. -->
+                            <Border x:Name="HoverOverlay"
+                                    Background="{StaticResource SurfaceSubtleBrush}"
+                                    BorderBrush="#3A3A3E"
+                                    BorderThickness="1"
+                                    CornerRadius="9"
+                                    Opacity="0"
+                                    IsHitTestVisible="False" />
+                            <Border x:Name="SelectedOverlay"
+                                    Background="{StaticResource ControlSelectedBrush}"
+                                    BorderBrush="#55555C"
+                                    BorderThickness="1"
+                                    CornerRadius="9"
+                                    Opacity="0"
+                                    IsHitTestVisible="False" />
+                            <Grid Margin="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Border x:Name="ActiveIndicator"
+                                        Height="2"
+                                        Margin="14,0,14,0"
+                                        VerticalAlignment="Bottom"
+                                        CornerRadius="1"
+                                        Background="{StaticResource PureWhiteBrush}"
+                                        Opacity="0"
+                                        RenderTransformOrigin="0.5,0.5">
+                                    <Border.RenderTransform>
+                                        <ScaleTransform x:Name="ActiveIndicatorScale" ScaleX="0" />
+                                    </Border.RenderTransform>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="HoverOverlay"
+                                                             Storyboard.TargetProperty="Opacity"
+                                                             To="1" Duration="0:0:0.10">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <QuadraticEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="HoverOverlay"
+                                                             Storyboard.TargetProperty="Opacity"
+                                                             To="0" Duration="0:0:0.13">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <QuadraticEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="TabScale"
+                                                             Storyboard.TargetProperty="ScaleX"
+                                                             To="0.985" Duration="0:0:0.07" />
+                                            <DoubleAnimation Storyboard.TargetName="TabScale"
+                                                             Storyboard.TargetProperty="ScaleY"
+                                                             To="0.985" Duration="0:0:0.07" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="TabScale"
+                                                             Storyboard.TargetProperty="ScaleX"
+                                                             To="1" Duration="0:0:0.16">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="TabScale"
+                                                             Storyboard.TargetProperty="ScaleY"
+                                                             To="1" Duration="0:0:0.16">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <!-- Declared after hover/pressed so the active tab keeps its highlight. -->
+                            <Trigger Property="Tag" Value="Selected">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="SelectedOverlay"
+                                                             Storyboard.TargetProperty="Opacity"
+                                                             To="1" Duration="0:0:0.13">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <QuadraticEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="ActiveIndicator"
+                                                             Storyboard.TargetProperty="Opacity"
+                                                             To="1" Duration="0:0:0.11" />
+                                            <DoubleAnimation Storyboard.TargetName="ActiveIndicatorScale"
+                                                             Storyboard.TargetProperty="ScaleX"
+                                                             To="1" Duration="0:0:0.18">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="SelectedOverlay"
+                                                             Storyboard.TargetProperty="Opacity"
+                                                             To="0" Duration="0:0:0.11">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <QuadraticEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="ActiveIndicator"
+                                                             Storyboard.TargetProperty="Opacity"
+                                                             To="0" Duration="0:0:0.12" />
+                                            <DoubleAnimation Storyboard.TargetName="ActiveIndicatorScale"
+                                                             Storyboard.TargetProperty="ScaleX"
+                                                             To="0" Duration="0:0:0.11" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                                <Setter Property="Foreground" Value="{StaticResource PureWhiteBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="TabRoot" Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Animated secondary button for the discovery actions beside the section title. -->
+        <Style x:Key="HomeActionButtonStyle" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource AsteriaFocusVisualStyle}" />
+            <Setter Property="Background" Value="{StaticResource SurfaceLowerBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="11,0" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="ActionRoot" RenderTransformOrigin="0.5,0.5">
+                            <Grid.RenderTransform>
+                                <ScaleTransform x:Name="ActionScale" ScaleX="1" ScaleY="1" />
+                            </Grid.RenderTransform>
+                            <Border x:Name="ActionBorder"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="8" />
+                            <Border x:Name="ActionHoverOverlay"
+                                    Background="{StaticResource SurfaceSubtleBrush}"
+                                    BorderBrush="#3A3A3E"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Opacity="0"
+                                    IsHitTestVisible="False" />
+                            <Grid Margin="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="ActionHoverOverlay"
+                                                             Storyboard.TargetProperty="Opacity"
+                                                             To="1" Duration="0:0:0.10">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <QuadraticEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="ActionHoverOverlay"
+                                                             Storyboard.TargetProperty="Opacity"
+                                                             To="0" Duration="0:0:0.13">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <QuadraticEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="ActionScale"
+                                                             Storyboard.TargetProperty="ScaleX"
+                                                             To="0.97" Duration="0:0:0.07" />
+                                            <DoubleAnimation Storyboard.TargetName="ActionScale"
+                                                             Storyboard.TargetProperty="ScaleY"
+                                                             To="0.97" Duration="0:0:0.07" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="ActionScale"
+                                                             Storyboard.TargetProperty="ScaleX"
+                                                             To="1" Duration="0:0:0.16">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="ActionScale"
+                                                             Storyboard.TargetProperty="ScaleY"
+                                                             To="1" Duration="0:0:0.16">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ActionRoot" Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="FeaturedCarouselDotButton" TargetType="Button">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Margin" Value="1,0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource AsteriaFocusVisualStyle}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Background="{StaticResource BgDarkBrush}">
+        <ScrollViewer x:Name="CatalogScrollViewer"
+                      Style="{StaticResource CatalogScrollViewerStyle}"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      PreviewMouseWheel="CatalogScrollViewer_PreviewMouseWheel"
+                      ScrollChanged="CatalogScrollViewer_ScrollChanged">
+            <StackPanel>
+                <!-- Featured game -->
+                <Border x:Name="FeaturedHero" Height="294" Margin="0,0,0,0" ClipToBounds="True" Background="{StaticResource SurfaceDeepBrush}">
+                    <Grid x:Name="HeroRoot">
+                        <!-- Designed backdrop behind the artwork so the hero is never an empty black block
+                             while art loads or when a game has neither a banner nor a cover. -->
+                        <Grid x:Name="FeaturedFallbackBackdrop" IsHitTestVisible="False">
+                            <Grid.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#202023" Offset="0" />
+                                    <GradientStop Color="#1A1A1C" Offset="0.55" />
+                                    <GradientStop Color="#101011" Offset="1" />
+                                </LinearGradientBrush>
+                            </Grid.Background>
+                        </Grid>
+                        <Grid x:Name="CurrentFeaturedArtwork">
+                            <Image x:Name="FeaturedHeroImage"
+                                   Source="{Binding FeaturedGame.FeaturedImageUrl, Converter={StaticResource StringToImage}, NotifyOnTargetUpdated=True}"
+                                   ImageFailed="FeaturedHeroImage_ImageFailed"
+                                   TargetUpdated="FeaturedHeroImage_TargetUpdated">
+                                <Image.Style>
+                                    <Style TargetType="Image">
+                                        <Setter Property="Stretch" Value="UniformToFill" />
+                                        <Setter Property="Opacity" Value="0.92" />
+                                        <Setter Property="HorizontalAlignment" Value="Stretch" />
+                                        <Setter Property="VerticalAlignment" Value="Stretch" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding FeaturedGame.HasBannerArtwork}" Value="False">
+                                                <Setter Property="Opacity" Value="0.9" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Image.Style>
+                            </Image>
+                        </Grid>
+                        <Grid x:Name="PreviousFeaturedArtwork" Opacity="0" IsHitTestVisible="False">
+                            <Image x:Name="PreviousHeroImage" Stretch="UniformToFill" Opacity="0.92" />
+                        </Grid>
+                        <!-- Neutral artwork masks reserve a calm reading area on the left
+                             without tinting the game art or hiding its focal point. -->
+                        <Border IsHitTestVisible="False">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#E60F0F10" Offset="0" />
+                                    <GradientStop Color="#CC0F0F10" Offset="0.28" />
+                                    <GradientStop Color="#660F0F10" Offset="0.58" />
+                                    <GradientStop Color="#000F0F10" Offset="0.9" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <Border IsHitTestVisible="False">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#08141415" Offset="0" />
+                                    <GradientStop Color="#33141415" Offset="0.42" />
+                                    <GradientStop Color="#F2141415" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <StackPanel x:Name="FeaturedContent" VerticalAlignment="Bottom" Opacity="1">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Margin" Value="24,24,24,24" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding FeaturedGame.HasBannerArtwork}" Value="False">
+                                            <Setter Property="Margin" Value="24,24,205,24" />
+                                        </DataTrigger>
+                                        <!-- Do not show the offline/empty caption while the
+                                             first slide is still loading. -->
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding FeaturedGame}" Value="{x:Null}" />
+                                                <Condition Binding="{Binding IsLoading}" Value="True" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Visibility" Value="Hidden" />
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <StackPanel.RenderTransform>
+                                <TranslateTransform x:Name="FeaturedContentTranslation" />
+                            </StackPanel.RenderTransform>
+                            <TextBlock Text="{DynamicResource FeaturedRecommended}"
+                                       FontSize="11" FontWeight="Medium"
+                                       Foreground="{StaticResource TextDimBrush}"
+                                       HorizontalAlignment="Left" Margin="0,0,0,8" />
+                            <TextBlock x:Name="FeaturedTitleText" Text="{DynamicResource FeaturedFallbackTitle}"
+                                       FontSize="30" FontWeight="Medium" Foreground="{StaticResource PureWhiteBrush}"
+                                       TextTrimming="CharacterEllipsis" MaxWidth="860" HorizontalAlignment="Left" />
+                            <TextBlock x:Name="FeaturedDescriptionText"
+                                       Text="{DynamicResource FeaturedFallbackSubtitle}"
+                                       FontFamily="Consolas" FontSize="12" Foreground="{StaticResource TextDimBrush}"
+                                       TextTrimming="CharacterEllipsis" MaxWidth="700"
+                                       HorizontalAlignment="Left" Margin="0,6,0,16" />
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="{Binding FeaturedGame.PrimaryActionText, FallbackValue={StaticResource ActionInstallPlay}}" Style="{StaticResource PrimaryButtonStyle}" Height="40" Padding="20,0"
+                                        Command="{Binding FeaturedGame.PrimaryActionCommand}" Margin="0,0,8,0" />
+                                <Button Content="{DynamicResource ActionDetails}" Style="{StaticResource SecondaryButtonStyle}" Height="40" Padding="20,0"
+                                        Command="{Binding FeaturedGame.OpenDetailsCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- Snapshot of the outgoing caption, faded over the new one so the
+                             carousel never shows a blank/dimmed caption while switching. -->
+                        <Image x:Name="PreviousCaptionSnapshot"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Top"
+                               Stretch="Fill"
+                               Opacity="0"
+                               IsHitTestVisible="False"
+                               RenderOptions.BitmapScalingMode="HighQuality" />
+
+                        <Button HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14,16,0,0"
+                                Style="{StaticResource FeaturedCarouselButton}"
+                                Command="{Binding PreviousFeaturedGameCommand}"
+                                Visibility="{Binding HasFeaturedCarousel, Converter={StaticResource BoolToVis}}"
+                                AutomationProperties.Name="{DynamicResource A11yPreviousFeaturedGame}">
+                            <Path Data="M14,4 L6,12 L14,20" Width="11" Height="16" Stretch="Fill"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        </Button>
+                        <Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,14,0"
+                                Style="{StaticResource FeaturedCarouselButton}"
+                                Command="{Binding NextFeaturedGameCommand}"
+                                Visibility="{Binding HasFeaturedCarousel, Converter={StaticResource BoolToVis}}"
+                                AutomationProperties.Name="{DynamicResource A11yNextFeaturedGame}">
+                            <Path Data="M6,4 L14,12 L6,20" Width="11" Height="16" Stretch="Fill"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        </Button>
+                        <Grid x:Name="FeaturedIndicatorHost"
+                              HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,32,18"
+                              Visibility="{Binding HasFeaturedCarousel, Converter={StaticResource BoolToVis}}">
+                            <ItemsControl x:Name="FeaturedIndicatorItems"
+                                          ItemsSource="{Binding FeaturedSlideIndicators}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button x:Name="IndicatorButton"
+                                            Style="{StaticResource FeaturedCarouselDotButton}"
+                                            Command="{Binding DataContext.SelectFeaturedGameCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding Index}"
+                                            ToolTip="{Binding AutomationName}"
+                                            AutomationProperties.Name="{Binding AutomationName}">
+                                        <Border x:Name="IndicatorTrack"
+                                                Width="6" Height="4"
+                                                CornerRadius="2"
+                                                Background="#8CFFFFFF"
+                                                Opacity="0.85"
+                                                RenderTransformOrigin="0.5,0.5">
+                                            <Border.RenderTransform>
+                                                <ScaleTransform />
+                                            </Border.RenderTransform>
+                                        </Border>
+                                    </Button>
+                                    <DataTemplate.Triggers>
+                                        <Trigger SourceName="IndicatorButton" Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="IndicatorTrack" Property="Opacity" Value="1" />
+                                        </Trigger>
+                                        <Trigger SourceName="IndicatorButton" Property="IsPressed" Value="True">
+                                            <Setter TargetName="IndicatorTrack" Property="Opacity" Value="0.7" />
+                                            <Setter TargetName="IndicatorTrack" Property="RenderTransform">
+                                                <Setter.Value>
+                                                    <ScaleTransform ScaleX="0.9" ScaleY="0.9" />
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Trigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Border x:Name="FeaturedActiveIndicator"
+                                    Width="6" Height="4"
+                                    CornerRadius="2"
+                                    Background="{StaticResource PureWhiteBrush}"
+                                    HorizontalAlignment="Left" VerticalAlignment="Top"
+                                    RenderTransformOrigin="0.5,0.5"
+                                    Panel.ZIndex="2"
+                                    IsHitTestVisible="False"
+                                    Opacity="0">
+                                <Border.RenderTransform>
+                                    <TransformGroup>
+                                        <ScaleTransform x:Name="FeaturedActiveIndicatorScale" />
+                                        <TranslateTransform x:Name="FeaturedActiveIndicatorTranslation" />
+                                    </TransformGroup>
+                                </Border.RenderTransform>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <StackPanel Margin="24,14,16,0" Visibility="{Binding ShowRecent, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{DynamicResource PlayerRecent}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding Recent}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Command="{Binding PlayCommand}" ToolTip="{Binding Name}" Style="{StaticResource SecondaryButtonStyle}" Padding="6" Margin="0,0,6,2">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Width="76" Height="44" CornerRadius="5">
+                                                <Border.Background><ImageBrush ImageSource="{Binding CoverUrl, Converter={StaticResource StringToImage}, ConverterParameter=Card}" Stretch="UniformToFill"/></Border.Background>
+                                            </Border>
+                                            <StackPanel Width="128" Margin="10,0,4,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis">▶  <Run Text="{Binding PlayButtonText, Mode=OneWay}"/>   ·   <Run Text="{Binding Played, Mode=OneWay}"/></TextBlock>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
+                <!-- Discovery modes: equal-width icon tabs, no horizontal scrolling. -->
+                <Grid Margin="24,16,12,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button Grid.Column="0"
+                            Margin="0,0,6,0"
+                            Command="{Binding SetDiscoveryTabCommand}" CommandParameter="Trending"
+                            AutomationProperties.Name="{DynamicResource TabTrending}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource DiscoveryTabButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedDiscoveryTab}" Value="Trending">
+                                        <Setter Property="Tag" Value="Selected" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+                                <Path Data="M2,16.5 L7.5,11 L10.5,14 L17.5,6.5 M12.5,6.5 H17.5 V11.5"
+                                      Fill="Transparent"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                            </Viewbox>
+                            <TextBlock Text="{DynamicResource TabTrending}" Margin="5,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Grid.Column="1"
+                            Margin="0,0,6,0"
+                            Command="{Binding SetDiscoveryTabCommand}" CommandParameter="TopDownloads"
+                            AutomationProperties.Name="{DynamicResource TabTopDownloads}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource DiscoveryTabButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedDiscoveryTab}" Value="TopDownloads">
+                                        <Setter Property="Tag" Value="Selected" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+                                <Path Data="M10,2.5 V13.5 M5.5,9 L10,13.5 L14.5,9 M3,16.5 V18.5 H17 V16.5"
+                                      Fill="Transparent"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                            </Viewbox>
+                            <TextBlock Text="{DynamicResource TabTopDownloads}" Margin="5,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Grid.Column="2"
+                            Margin="0,0,6,0"
+                            Command="{Binding SetDiscoveryTabCommand}" CommandParameter="ReleaseDate"
+                            AutomationProperties.Name="{DynamicResource TabReleaseDate}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource DiscoveryTabButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedDiscoveryTab}" Value="ReleaseDate">
+                                        <Setter Property="Tag" Value="Selected" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+                                <Path Data="M3.5,4.5 H16.5 V17 H3.5 Z M3.5,8.5 H16.5 M7,2.5 V6 M13,2.5 V6"
+                                      Fill="Transparent"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1.6" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                            </Viewbox>
+                            <TextBlock Text="{DynamicResource TabReleaseDate}" Margin="5,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Grid.Column="3"
+                            Margin="0,0,6,0"
+                            Command="{Binding SetDiscoveryTabCommand}" CommandParameter="RepackDate"
+                            AutomationProperties.Name="{DynamicResource TabRepackDate}"
+                            ToolTip="{DynamicResource TabRepackDateHint}"
+                            ToolTipService.Placement="Top">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource DiscoveryTabButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedDiscoveryTab}" Value="RepackDate">
+                                        <Setter Property="Tag" Value="Selected" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+                                <Path Data="M10,2 L17.2,5.8 V14.2 L10,18 L2.8,14.2 V5.8 Z M2.8,5.8 L10,9.7 L17.2,5.8 M10,9.7 V18"
+                                      Fill="Transparent"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1.6" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                            </Viewbox>
+                            <TextBlock Text="{DynamicResource TabRepackDate}" Margin="5,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Grid.Column="4"
+                            Command="{Binding SetDiscoveryTabCommand}" CommandParameter="Alphabetical"
+                            AutomationProperties.Name="{DynamicResource TabAlphabetical}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource DiscoveryTabButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedDiscoveryTab}" Value="Alphabetical">
+                                        <Setter Property="Tag" Value="Selected" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+                                <Path Data="M2,16.5 L5.5,4 L9,16.5 M3.2,12.5 H7.8 M11.2,4.5 H17 L11.2,11.2 H17 M11.2,16.5 H17"
+                                      Fill="Transparent"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                            </Viewbox>
+                            <TextBlock Text="{DynamicResource TabAlphabetical}" Margin="5,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <!-- Section title and contextual catalogue actions. -->
+                <Grid Margin="24,0,12,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0"
+                               Text="{Binding SectionTitle}" FontSize="18" FontWeight="Medium"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Margin="0,0,12,0" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="{Binding FiltersLabel}" Command="{Binding FiltersCommand}" Margin="0,0,8,0" Style="{StaticResource HomeActionButtonStyle}"/>
+                        <Button ToolTip="{DynamicResource SortDirectionHint}"
+                                ToolTipService.Placement="Top"
+                                AutomationProperties.Name="{Binding CatalogReleaseDateOrderLabel}"
+                                Style="{StaticResource HomeActionButtonStyle}"
+                                Margin="0,0,8,0"
+                                Command="{Binding ToggleReleaseDateOrderCommand}"
+                                Visibility="{Binding IsDateSortTabActive, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                                    <Path Data="M6.5,3 V17 M3.5,6 L6.5,3 L9.5,6 M13.5,17 V3 M10.5,14 L13.5,17 L16.5,14"
+                                          Fill="Transparent"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                </Viewbox>
+                                <TextBlock Text="{Binding CatalogReleaseDateOrderLabel}" FontSize="12.5"
+                                           Margin="6,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button ToolTip="{DynamicResource TabSurprise}"
+                                ToolTipService.Placement="Top"
+                                Style="{StaticResource HomeActionButtonStyle}"
+                                Margin="0,0,8,0"
+                                Command="{Binding SurpriseMeCommand}"
+                                AutomationProperties.Name="{DynamicResource TabSurprise}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Viewbox Width="15" Height="15" VerticalAlignment="Center">
+                                    <Path Data="M8.5,1.5 L10.3,6.7 L15.5,8.5 L10.3,10.3 L8.5,15.5 L6.7,10.3 L1.5,8.5 L6.7,6.7 Z M16,12.5 L16.9,14.6 L19,15.5 L16.9,16.4 L16,18.5 L15.1,16.4 L13,15.5 L15.1,14.6 Z"
+                                          Fill="Transparent"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.5" StrokeLineJoin="Round" />
+                                </Viewbox>
+                                <TextBlock Text="{DynamicResource TabSurprise}" FontSize="12.5"
+                                           Margin="6,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button ToolTip="{DynamicResource ActionRefresh}"
+                                ToolTipService.Placement="Top"
+                                Style="{StaticResource HomeActionButtonStyle}"
+                                Command="{Binding RefreshCatalogCommand}"
+                                AutomationProperties.Name="{DynamicResource ActionRefresh}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Viewbox Width="14" Height="14" VerticalAlignment="Center">
+                                    <Path Data="M18,7 A8,8 0 0 0 4,5 L2,7 M2,3 V7 H6 M2,13 A8,8 0 0 0 16,15 L18,13 M18,17 V13 H14" Fill="Transparent"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                </Viewbox>
+                                <TextBlock Text="{DynamicResource ActionRefresh}" FontSize="12.5"
+                                           Margin="6,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <Border Visibility="{Binding IsSearchingOnline, Converter={StaticResource BoolToVis}}"
+                        Background="{StaticResource SurfaceDeepBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                        CornerRadius="8" Padding="14,10" Margin="24,0,12,16">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ProgressBar IsIndeterminate="True" Width="72" Height="4" Margin="0,0,12,0"
+                                     Style="{StaticResource ModernProgressBar}"
+                                     Foreground="{DynamicResource AccentBrush}" Background="{StaticResource SurfaceRaisedBrush}" BorderThickness="0" />
+                        <TextBlock Text="{DynamicResource SearchUpdating}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
+                <!-- The final card's 8px gap, 4px layout margin and 12px
+                     scrollbar rail combine into the 24px right gutter. -->
+                <Button Content="{DynamicResource PlayerEmpty}" Command="{Binding FiltersCommand}" HorizontalAlignment="Center" Margin="0,6,0,12">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding DisplayedCatalogGames.Count}" Value="0"/>
+                                        <Condition Binding="{Binding IsLoading}" Value="False"/>
+                                        <Condition Binding="{Binding IsSearchingOnline}" Value="False"/>
+                                        <Condition Binding="{Binding IsLoadingMoreGames}" Value="False"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <StackPanel x:Name="CatalogRegion" Margin="24,0,4,24">
+                <Border x:Name="RowsAbove" Height="0"/>
+                <ItemsControl x:Name="CatalogWindow" HorizontalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel HorizontalAlignment="Center" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <views:GameCardControl Width="{Binding CatalogCardWidth, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   Height="304" Margin="0,0,8,16" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border x:Name="RowsBelow" Height="0"/>
+                </StackPanel>
+                <TextBlock Text="{DynamicResource LoadingMoreGames}"
+                           Visibility="{Binding IsLoadingMoreGames, Converter={StaticResource BoolToVis}}"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           HorizontalAlignment="Center" Margin="0,0,0,20" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <Grid Grid.RowSpan="2" Panel.ZIndex="20"
+              Visibility="{Binding IsSurpriseCaseOpen, Converter={StaticResource BoolToVis}}">
+            <Border Background="#D9000000" />
+            <Border MaxWidth="930" Height="390" Padding="24" Margin="24,0"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                    Background="{StaticResource CardBgBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="18">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Margin="0,0,0,18">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource SurpriseCaseTitle}" Foreground="{StaticResource TextPrimaryBrush}"
+                                       FontSize="20" FontWeight="Medium" />
+                            <TextBlock Text="{DynamicResource SurpriseCaseDescription}" Foreground="{StaticResource TextSecondaryBrush}"
+                                       FontSize="12" Margin="0,5,0,0" />
+                        </StackPanel>
+                        <Button HorizontalAlignment="Right" VerticalAlignment="Top" Width="32" Height="32"
+                                Content="×" FontSize="19" Padding="0" Click="SurpriseCaseClose_Click"
+                                Style="{StaticResource SecondaryButtonStyle}" />
+                    </Grid>
+
+                    <Border x:Name="SurpriseCaseViewport" Grid.Row="1" Height="218"
+                            Background="{StaticResource SurfaceDeepBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                            CornerRadius="12" ClipToBounds="True">
+                        <Grid ClipToBounds="True">
+                            <Canvas ClipToBounds="True">
+                                <ItemsControl x:Name="SurpriseCaseItemsControl" ItemsSource="{Binding SurpriseRollItems}"
+                                              Canvas.Left="0" Canvas.Top="8">
+                                    <ItemsControl.RenderTransform>
+                                        <TranslateTransform x:Name="SurpriseCaseStripTransform" />
+                                    </ItemsControl.RenderTransform>
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Width="184" Height="194" Margin="8,0"
+                                                    Background="{StaticResource SurfaceLowerBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                                    CornerRadius="9" ClipToBounds="True">
+                                                <Grid>
+                                                    <Image Source="{Binding CoverUrl, Converter={StaticResource StringToImage}, ConverterParameter=Card}"
+                                                           Stretch="UniformToFill" Opacity="0.82" />
+                                                    <Border VerticalAlignment="Bottom" Height="90">
+                                                        <Border.Background>
+                                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                                <GradientStop Color="#00141415" Offset="0" />
+                                                                <GradientStop Color="#F2141415" Offset="1" />
+                                                            </LinearGradientBrush>
+                                                        </Border.Background>
+                                                    </Border>
+                                                    <StackPanel VerticalAlignment="Bottom" Margin="12,8,12,13">
+                                                        <TextBlock Text="Asteria Drop" Foreground="{DynamicResource AccentBrush}"
+                                                                   FontFamily="Consolas" FontSize="11" Margin="0,0,0,5" />
+                                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource PureWhiteBrush}" FontSize="13"
+                                                                   FontWeight="Medium" TextWrapping="Wrap" MaxHeight="38"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Canvas>
+                            <Border Width="3" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                                    Background="{DynamicResource AccentBrush}" Opacity="0.95" IsHitTestVisible="False" />
+                        </Grid>
+                    </Border>
+
+                    <Button Grid.Row="2" Content="{DynamicResource SurpriseCaseSkip}"
+                            HorizontalAlignment="Right" Margin="0,18,0,0" Padding="18,8"
+                            Click="SurpriseCaseSkip_Click" Style="{StaticResource PrimaryButtonStyle}" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

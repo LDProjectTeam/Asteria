@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*"
+           Name="Asteria"
+           Language="1033"
+           Version="$(var.AppVersion)"
+           Manufacturer="Asteria"
+           UpgradeCode="C2A7F2D1-5B4E-4A1B-9E3C-8F6D7A2B1C90">
+
+    <Package InstallerVersion="500"
+             Compressed="yes"
+             InstallScope="perUser"
+             Platform="x64" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Asteria is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AsteriaIcon" SourceFile="$(var.SourceRoot)\src\Asteria.App\Assets\ASTERIA_icon_light.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AsteriaIcon" />
+    <Property Id="ARPHELPLINK" Value="https://ldprojectteam.github.io/Asteria/" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="ProgramsFolder" Name="Programs">
+          <Directory Id="INSTALLFOLDER" Name="Asteria" />
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="AsteriaProgramsFolder" Name="Asteria" />
+      </Directory>
+    </Directory>
+
+    <Feature Id="MainFeature" Title="Asteria" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+  </Product>
+
+  <Fragment>
+    <Component Id="StartMenuShortcut" Directory="AsteriaProgramsFolder" Guid="*">
+      <Shortcut Id="AsteriaStartMenu"
+                Name="Asteria"
+                Description="Asteria game launcher"
+                Target="[INSTALLFOLDER]Bootstrapper\Asteria.Bootstrapper.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="AsteriaIcon" />
+      <RemoveFolder Id="RemoveAsteriaProgramsFolder" Directory="AsteriaProgramsFolder" On="uninstall" />
+      <RegistryValue Root="HKCU"
+                     Key="Software\Asteria"
+                     Name="StartMenuShortcut"
+                     Type="integer"
+                     Value="1"
+                     KeyPath="yes" />
+    </Component>
+  </Fragment>
+</Wix>

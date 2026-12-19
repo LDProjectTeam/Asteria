@@ -5,7 +5,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path $PSScriptRoot -Parent
-$project = Join-Path $PSScriptRoot 'VellumMigrator.csproj'
+$project = Join-Path $PSScriptRoot 'AsteriaMigrator.csproj'
 $outputDir = Join-Path $root 'artifacts\migrator'
 $stageDir = Join-Path $root ('.migrator-stage-' + $PID)
 
@@ -47,12 +47,12 @@ try {
         throw ".NET publish failed with exit code $LASTEXITCODE."
     }
 
-    $appExe = Join-Path $stageDir 'Vellum-Migrator.exe'
+    $appExe = Join-Path $stageDir 'Asteria-Migrator.exe'
     if (-not (Test-Path $appExe)) {
         throw "Published migrator was not found: $appExe"
     }
 
-    Copy-Item -LiteralPath $appExe -Destination (Join-Path $outputDir 'Vellum-Migrator.exe') -Force
+    Copy-Item -LiteralPath $appExe -Destination (Join-Path $outputDir 'Asteria-Migrator.exe') -Force
 }
 finally {
     if (Test-Path $stageDir) {
@@ -60,4 +60,4 @@ finally {
     }
 }
 
-Write-Host "Migrator created: $outputDir\Vellum-Migrator.exe"
+Write-Host "Migrator created: $outputDir\Asteria-Migrator.exe"

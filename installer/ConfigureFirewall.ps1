@@ -9,15 +9,17 @@ $ErrorActionPreference = 'Stop'
 # $PSScriptRoot is available in the body but not reliably in parameter defaults
 # on Windows PowerShell 5.1, so resolve the sibling engine path here.
 if ([string]::IsNullOrWhiteSpace($EnginePath)) {
-    $EnginePath = Join-Path $PSScriptRoot 'Vellum.TorrentEngine.exe'
+    $EnginePath = Join-Path $PSScriptRoot 'Asteria.TorrentEngine.exe'
 }
 
 $currentRuleNames = @(
-    'Vellum - Torrent Engine TCP',
-    'Vellum - Torrent Engine UDP'
+    'Asteria - Torrent Engine TCP',
+    'Asteria - Torrent Engine UDP'
 )
 
 $legacyRuleNames = @(
+    'Vellum - Torrent Engine TCP',
+    'Vellum - Torrent Engine UDP',
     'Vellum - BitTorrent TCP 4240-4249',
     'Vellum - BitTorrent UDP 4240-4249',
     'Vellum - BitTorrent TCP 6881',

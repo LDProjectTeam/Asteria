@@ -6,8 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>Vellum.ReleaseFeedTool</AssemblyName>
-    <RootNamespace>Vellum.ReleaseFeedTool</RootNamespace>
+    <AssemblyName>Asteria.ReleaseFeedTool</AssemblyName>
+    <RootNamespace>Asteria.ReleaseFeedTool</RootNamespace>
   </PropertyGroup>
 
 </Project>

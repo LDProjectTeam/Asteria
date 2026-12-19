@@ -1,103 +1,49 @@
-﻿{
-    "generatedFrom":  "src/Vellum.App/Vellum.App.csproj and artifacts/installer",
-    "current":  {
-                    "version":  "1.0.84",
-                    "installer":  "downloads/Vellum-Setup-1.0.84-win-x64.exe",
-                    "filename":  "Vellum-Setup-1.0.84-win-x64.exe",
-                    "sizeBytes":  134192940,
-                    "fileModifiedUtc":  "2026-12-18T09:12:27Z",
-                    "releaseDate":  null,
-                    "architecture":  "x64",
-                    "os":  "Windows 10 build 18362 or later; Windows 11",
-                    "downloads":  {
-                                      "installer":  {
-                                                        "filename":  "Vellum-Setup-1.0.84-win-x64.exe",
-                                                        "sizeBytes":  134192940,
-                                                        "url":  "downloads/Vellum-Setup-1.0.84-win-x64.exe"
-                                                    },
-                                      "msi":  {
-                                                  "filename":  "Vellum-1.0.84-win-x64.msi",
-                                                  "sizeBytes":  143983528,
-                                                  "url":  "downloads/Vellum-1.0.84-win-x64.msi"
-                                              },
-                                      "portable":  {
-                                                       "filename":  "Vellum-Portable-1.0.84-win-x64.zip",
-                                                       "sizeBytes":  163833520,
-                                                       "url":  "downloads/Vellum-Portable-1.0.84-win-x64.zip"
-                                                   },
-                                      "migrator":  {
-                                                       "filename":  "Vellum-Migrator.exe",
-                                                       "sizeBytes":  71875121,
-                                                       "url":  "downloads/Vellum-Migrator.exe"
-                                                   },
-                                      "checksums":  {
-                                                        "filename":  "SHA256SUMS.txt",
-                                                        "sizeBytes":  656,
-                                                        "url":  "downloads/SHA256SUMS.txt"
-                                                    }
-                                  }
-                },
-    "history":  [
-                    {
-                        "version":  "1.0.84",
-                        "filename":  "Vellum-Setup-1.0.84-win-x64.exe",
-                        "sizeBytes":  134192940,
-                        "fileModifiedUtc":  "2026-12-18T09:12:27Z"
-                    },
-                    {
-                        "version":  "1.0.83",
-                        "filename":  "Vellum-Setup-1.0.83-win-x64.exe",
-                        "sizeBytes":  134031188,
-                        "fileModifiedUtc":  "2026-12-16T16:31:35Z"
-                    },
-                    {
-                        "version":  "1.0.82",
-                        "filename":  "Vellum-Setup-1.0.82-win-x64.exe",
-                        "sizeBytes":  134025927,
-                        "fileModifiedUtc":  "2026-12-16T15:39:37Z"
-                    },
-                    {
-                        "version":  "1.0.81",
-                        "filename":  "Vellum-Setup-1.0.81-win-x64.exe",
-                        "sizeBytes":  134027399,
-                        "fileModifiedUtc":  "2026-12-11T22:24:57Z"
-                    },
-                    {
-                        "version":  "1.0.80",
-                        "filename":  "Vellum-Setup-1.0.80-win-x64.exe",
-                        "sizeBytes":  134016166,
-                        "fileModifiedUtc":  "2026-12-09T05:16:39Z"
-                    },
-                    {
-                        "version":  "1.0.79",
-                        "filename":  "Vellum-Setup-1.0.79-win-x64.exe",
-                        "sizeBytes":  134012363,
-                        "fileModifiedUtc":  "2026-12-04T20:28:33Z"
-                    },
-                    {
-                        "version":  "1.0.78",
-                        "filename":  "Vellum-Setup-1.0.78-win-x64.exe",
-                        "sizeBytes":  134015287,
-                        "fileModifiedUtc":  "2026-12-04T01:55:22Z"
-                    },
-                    {
-                        "version":  "1.0.77",
-                        "filename":  "Vellum-Setup-1.0.77-win-x64.exe",
-                        "sizeBytes":  134013297,
-                        "fileModifiedUtc":  "2026-12-01T13:40:56Z"
-                    },
-                    {
-                        "version":  "1.0.76",
-                        "filename":  "Vellum-Setup-1.0.76-win-x64.exe",
-                        "sizeBytes":  134011707,
-                        "fileModifiedUtc":  "2026-12-01T03:20:50Z"
-                    },
-                    {
-                        "version":  "1.0.75",
-                        "filename":  "Vellum-Setup-1.0.75-win-x64.exe",
-                        "sizeBytes":  134010158,
-                        "fileModifiedUtc":  "2026-12-01T02:59:22Z"
-                    }
-                ],
-    "historyCount":  17
+{
+  "generatedFrom": "src/Asteria.App/Asteria.App.csproj and artifacts/installer",
+  "current": {
+    "version": "1.0.85",
+    "installer": "downloads/Asteria-Setup-1.0.85-win-x64.exe",
+    "filename": "Asteria-Setup-1.0.85-win-x64.exe",
+    "sizeBytes": 134148377,
+    "fileModifiedUtc": "2026-12-19T05:49:49Z",
+    "releaseDate": null,
+    "architecture": "x64",
+    "os": "Windows 10 build 18362 or later; Windows 11",
+    "downloads": {
+      "installer": {
+        "filename": "Asteria-Setup-1.0.85-win-x64.exe",
+        "sizeBytes": 134148377,
+        "url": "downloads/Asteria-Setup-1.0.85-win-x64.exe"
+      },
+      "msi": {
+        "filename": "Asteria-1.0.85-win-x64.msi",
+        "sizeBytes": 143922192,
+        "url": "downloads/Asteria-1.0.85-win-x64.msi"
+      },
+      "portable": {
+        "filename": "Asteria-Portable-1.0.85-win-x64.zip",
+        "sizeBytes": 163916922,
+        "url": "downloads/Asteria-Portable-1.0.85-win-x64.zip"
+      },
+      "migrator": {
+        "filename": "Asteria-Migrator.exe",
+        "sizeBytes": 71940651,
+        "url": "downloads/Asteria-Migrator.exe"
+      },
+      "checksums": {
+        "filename": "SHA256SUMS.txt",
+        "sizeBytes": 662,
+        "url": "downloads/SHA256SUMS.txt"
+      }
+    }
+  },
+  "history": [
+    {
+      "version": "1.0.85",
+      "filename": "Asteria-Setup-1.0.85-win-x64.exe",
+      "sizeBytes": 134148377,
+      "fileModifiedUtc": "2026-12-19T05:49:49Z"
+    }
+  ],
+  "historyCount": 1
 }
