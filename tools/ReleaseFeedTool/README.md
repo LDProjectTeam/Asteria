@@ -25,18 +25,33 @@ public keys configured in their settings.
 
 ## Build the feed assets
 
-Use a published application directory that contains `Asteria.exe` and
-`Bootstrapper\Asteria.Bootstrapper.exe`:
+Starting with 1.0.91 the default target is `asteria-vellum`. Keep using this
+target in later releases so a Vellum user can skip 1.0.91. The Vellum release URL
+redirects to the same GitHub asset as the Asteria URL. Keep that redirect and
+the existing signing key in place.
+
+The shared schema 1 payload lists both products in `compatibleAppIds`. It omits
+the single-product `appId` because the shipped schema 1 clients default it to
+their own product ID. New clients check the signed list. Use `--target asteria`
+only for Asteria-only feeds. That mode writes the original single-product ID.
+
+Publish both executables into a clean directory. Their file versions must match
+the release. During a Vellum update the new bootstrapper keeps the filename
+`Vellum.Bootstrapper.exe` so existing shortcuts keep working. The app installs
+as `Asteria.exe` in the existing folder. Windows may still list the original
+installer name.
 
 ```powershell
-$version = '1.0.90'
+$version = '1.0.91'
 $repo = 'LDProjectTeam/Asteria'
 $tag = "v$version"
-$publish = 'publish'
+$publish = "artifacts\publish\$tag"
 $out = "artifacts\github-feed\$tag"
 $privateKey = "$env:USERPROFILE\.vellum\keys\vellum-release-private.pem"
 
+.\.dotnet\dotnet.exe publish src\Asteria.App\Asteria.App.csproj -c Release -o $publish
 .\.dotnet\dotnet.exe run --project tools\ReleaseFeedTool\ReleaseFeedTool.csproj -c Release -- build `
+  --target asteria-vellum `
   --version $version `
   --publish-dir $publish `
   --output-dir $out `

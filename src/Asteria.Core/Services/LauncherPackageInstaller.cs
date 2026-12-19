@@ -467,8 +467,7 @@ namespace Asteria.Core.Services
             {
                 var normalized = SafeRelativePath.RequireNormalized(file.Path, "launcher request");
                 var replaced = normalized.Replace('\\', '/');
-                if (replaced.StartsWith("Bootstrapper/", StringComparison.OrdinalIgnoreCase)
-                    || replaced.Equals("Asteria.Bootstrapper.exe", StringComparison.OrdinalIgnoreCase))
+                if (BootstrapperPaths.IsReserved(replaced))
                 {
                     throw new InvalidDataException(
                         "The launcher package cannot replace the running bootstrapper.");
@@ -478,8 +477,7 @@ namespace Asteria.Core.Services
             {
                 var normalized = SafeRelativePath.RequireNormalized(deleted, "launcher request");
                 var replaced = normalized.Replace('\\', '/');
-                if (replaced.StartsWith("Bootstrapper/", StringComparison.OrdinalIgnoreCase)
-                    || replaced.Equals("Asteria.Bootstrapper.exe", StringComparison.OrdinalIgnoreCase))
+                if (BootstrapperPaths.IsReserved(replaced))
                 {
                     throw new InvalidDataException(
                         "The launcher package cannot delete the running bootstrapper.");

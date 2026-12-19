@@ -52,6 +52,7 @@ namespace Asteria.Bootstrapper
         private bool _skipSelfUpdate;
         private bool _skipLauncherUpdate;
         private string? _healthFile;
+        private int _vellumUpdaterPid;
 
         protected override async void OnStartup(StartupEventArgs e)
         {
@@ -83,6 +84,17 @@ namespace Asteria.Bootstrapper
                 ParseArguments(args);
                 _appDirectory = ResolveAppDirectory();
                 _currentBootstrapperVersion = ReadBootstrapperVersion();
+
+                // The original helper holds the old updates/launcher directory open
+                // until it sees the health file. Let it exit before resolving AppData.
+                if (_vellumUpdaterPid > 0 && !string.IsNullOrWhiteSpace(_healthFile)
+                    && string.Equals(Path.GetFileName(Environment.ProcessPath), BootstrapperPaths.LegacyName,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    File.WriteAllText(_healthFile, DateTimeOffset.UtcNow.ToString("O"));
+                    _healthFile = null;
+                    await LauncherPackageInstaller.WaitForProcessExitAsync(_vellumUpdaterPid, TimeSpan.FromSeconds(20));
+                }
 
                 _settings = new SettingsService(NullLogger<SettingsService>.Instance);
                 _settings.Load();
@@ -180,6 +192,12 @@ namespace Asteria.Bootstrapper
                 if (string.Equals(arg, "--wait-pid", StringComparison.OrdinalIgnoreCase))
                 {
                     if (i + 1 < args.Count) i++;
+                    continue;
+                }
+                if (string.Equals(arg, "--vellum-updater-pid", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (i + 1 < args.Count)
+                        int.TryParse(args[++i], out _vellumUpdaterPid);
                     continue;
                 }
                 if (string.Equals(arg, "--bootstrapper-health", StringComparison.OrdinalIgnoreCase))
@@ -293,6 +311,8 @@ namespace Asteria.Bootstrapper
             };
 
             var result = await _workflow.RunAsync(request, progress, ct).ConfigureAwait(false);
+            if (!result.Success && !File.Exists(Path.Combine(_appDirectory, _launcherExecutable)))
+                result.CanLaunchCurrent = false;
             return result;
         }
 
@@ -495,7 +515,8 @@ namespace Asteria.Bootstrapper
         {
             var baseDir = Path.GetFullPath(AppContext.BaseDirectory)
                 .TrimEnd(Path.DirectorySeparatorChar);
-            if (File.Exists(Path.Combine(baseDir, _launcherExecutable)))
+            if (File.Exists(Path.Combine(baseDir, _launcherExecutable))
+                || File.Exists(Path.Combine(baseDir, "Vellum.exe")))
                 return baseDir;
 
             var parent = Directory.GetParent(baseDir)?.FullName;

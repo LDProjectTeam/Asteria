@@ -75,7 +75,22 @@ namespace Asteria.Core.Models
 
         public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
-        public string AppId { get; set; } = "asteria-launcher";
+        public LauncherUpdateManifest() { }
+
+        // Constructed manifests target Asteria. Received manifests must declare
+        // a product explicitly, either singly or in the signed compatibility list.
+        [JsonConstructor]
+        public LauncherUpdateManifest(string? appId, string[]? compatibleAppIds)
+        {
+            AppId = appId;
+            CompatibleAppIds = compatibleAppIds;
+        }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? AppId { get; set; } = "asteria-launcher";
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string[]? CompatibleAppIds { get; set; }
 
         public string Version { get; set; } = string.Empty;
 

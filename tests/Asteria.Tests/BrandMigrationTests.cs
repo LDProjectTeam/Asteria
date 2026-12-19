@@ -5,6 +5,27 @@ namespace Asteria.Tests;
 public sealed class BrandMigrationTests
 {
     [Theory]
+    [InlineData("Bootstrapper")]
+    [InlineData("")]
+    public void UpdatedVellumBootstrapperIsUsableUntilAsteriaIsInstalled(string folder)
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var dir = Directory.CreateDirectory(Path.Combine(root.FullName, folder));
+            var legacy = Path.Combine(dir.FullName, "Vellum.Bootstrapper.exe");
+            File.WriteAllText(legacy, "updated in place");
+            Assert.Equal(legacy, BootstrapperPaths.Resolve(root.FullName));
+            var current = Path.Combine(dir.FullName, "Asteria.Bootstrapper.exe");
+            File.WriteAllText(current, "new installation");
+            Assert.Equal(current, BootstrapperPaths.Resolve(root.FullName));
+            Assert.True(BootstrapperPaths.IsReserved("Vellum.Bootstrapper.exe"));
+            Assert.True(BootstrapperPaths.IsReserved("Bootstrapper/Vellum.Bootstrapper.exe"));
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Theory]
     [InlineData("Vellum")]
     [InlineData("Nexora")]
     [InlineData("GameVault")]

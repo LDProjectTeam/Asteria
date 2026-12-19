@@ -133,7 +133,10 @@ namespace Asteria.Core.Services
             if (string.IsNullOrWhiteSpace(manifest.Version))
                 throw new InvalidDataException("The launcher manifest does not declare a version.");
 
-            if (!string.Equals(manifest.AppId, "asteria-launcher", StringComparison.OrdinalIgnoreCase))
+            var forAsteria = manifest.CompatibleAppIds is { } targets
+                ? manifest.AppId == null && targets.Contains("asteria-launcher", StringComparer.OrdinalIgnoreCase)
+                : string.Equals(manifest.AppId, "asteria-launcher", StringComparison.OrdinalIgnoreCase);
+            if (!forAsteria)
                 throw new InvalidDataException("The launcher manifest is not for Asteria.");
 
             ValidateCommon(manifest.Files, manifest.DeletedFiles, manifest.SchemaVersion, "launcher manifest");
@@ -175,8 +178,7 @@ namespace Asteria.Core.Services
             {
                 file.Path = SafeRelativePath.RequireNormalized(file.Path, "launcher manifest");
                 var normalized = file.Path.Replace('\\', '/');
-                if (normalized.StartsWith("Bootstrapper/", StringComparison.OrdinalIgnoreCase)
-                    || normalized.Equals("Asteria.Bootstrapper.exe", StringComparison.OrdinalIgnoreCase))
+                if (BootstrapperPaths.IsReserved(normalized))
                 {
                     throw new InvalidDataException(
                         "The launcher package cannot replace the running bootstrapper. " +
@@ -187,8 +189,7 @@ namespace Asteria.Core.Services
             {
                 var normalized = SafeRelativePath.NormalizeRelative(deleted);
                 var replaced = normalized?.Replace('\\', '/') ?? string.Empty;
-                if (replaced.StartsWith("Bootstrapper/", StringComparison.OrdinalIgnoreCase)
-                    || replaced.Equals("Asteria.Bootstrapper.exe", StringComparison.OrdinalIgnoreCase))
+                if (BootstrapperPaths.IsReserved(replaced))
                 {
                     throw new InvalidDataException(
                         "The launcher package cannot delete the running bootstrapper.");

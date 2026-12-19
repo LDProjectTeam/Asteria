@@ -140,6 +140,12 @@ namespace Asteria.Core.Services
                     return Status;
                 }
 
+                // A second check in the same startup must not reuse a previous
+                // release's staging directory under the newly offered version.
+                state.DownloadReady = false;
+                state.StagingDir = null;
+                if (state.OfferedVersion != manifest.Version)
+                    state.ConsecutiveFailures = 0;
                 state.OfferedVersion = manifest.Version;
                 state.LastError = null;
                 await _store.SaveAsync(ct).ConfigureAwait(false);
@@ -346,9 +352,7 @@ namespace Asteria.Core.Services
             if (_manifest == null || _store.State.Launcher?.DownloadReady != true)
                 return OperationResult.Fail("The launcher update has not been downloaded yet.");
 
-            var bootstrapper = Path.Combine(AppContext.BaseDirectory, "Bootstrapper", "Asteria.Bootstrapper.exe");
-            if (!File.Exists(bootstrapper))
-                bootstrapper = Path.Combine(AppContext.BaseDirectory, "Asteria.Bootstrapper.exe");
+            var bootstrapper = BootstrapperPaths.Resolve(AppContext.BaseDirectory);
             if (!File.Exists(bootstrapper))
                 return OperationResult.Fail(
                     "The launcher bootstrapper (Asteria.Bootstrapper.exe) is missing next to the launcher.");

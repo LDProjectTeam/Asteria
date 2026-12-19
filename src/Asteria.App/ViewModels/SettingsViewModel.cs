@@ -1362,7 +1362,7 @@ namespace Asteria.App.ViewModels
             if (enable)
             {
                 var exePath = Environment.ProcessPath;
-                var bootstrapper = Path.Combine(AppContext.BaseDirectory, "Bootstrapper", "Asteria.Bootstrapper.exe");
+                var bootstrapper = BootstrapperPaths.Resolve(AppContext.BaseDirectory);
                 if (File.Exists(bootstrapper))
                     exePath = bootstrapper;
                 if (string.IsNullOrWhiteSpace(exePath))

@@ -86,6 +86,12 @@ internal static class Program
         var packageName = Optional(options, "package-name", $"Asteria-Launcher-{version}.zip");
         var manifestName = Optional(options, "manifest-name", "launcher-manifest.json");
         var bootstrapperName = Optional(options, "bootstrapper-name", "Asteria.Bootstrapper.exe");
+        var sharedFeed = Optional(options, "target", "asteria-vellum") switch
+        {
+            "asteria-vellum" => true,
+            "asteria" => false,
+            _ => throw new ArgumentException("--target must be asteria-vellum or asteria.")
+        };
 
         RequireFile(Path.Combine(publishDir, "Asteria.exe"), "Asteria.exe");
         RequireFile(Path.Combine(publishDir, "Asteria.dll"), "Asteria.dll");
@@ -94,6 +100,22 @@ internal static class Program
         RequireFile(Path.Combine(publishDir, "Asteria.deps.json"), "Asteria.deps.json");
         var bootstrapperPath = Path.Combine(publishDir, "Bootstrapper", "Asteria.Bootstrapper.exe");
         RequireFile(bootstrapperPath, "Bootstrapper\\Asteria.Bootstrapper.exe");
+        if (sharedFeed)
+        {
+            if (!Version.TryParse(version, out var release) || release.Build < 0
+                || release < new Version(1, 0, 91))
+                throw new InvalidOperationException("Shared releases require version 1.0.91 or later.");
+            foreach (var path in new[] { Path.Combine(publishDir, "Asteria.exe"), bootstrapperPath })
+            {
+                var fileVersion = FileVersionInfo.GetVersionInfo(path);
+                if (fileVersion.FileMajorPart != release.Major || fileVersion.FileMinorPart != release.Minor
+                    || fileVersion.FileBuildPart != release.Build || fileVersion.FilePrivatePart != Math.Max(0, release.Revision))
+                    throw new InvalidOperationException(
+                        $"A shared release requires matching Asteria and bootstrapper builds (1.0.91 or later): {path}");
+            }
+            if (Directory.EnumerateFiles(publishDir, "Vellum.*").Any())
+                throw new InvalidOperationException("Build the shared package from a clean Asteria publish directory.");
+        }
 
         Directory.CreateDirectory(outputDir);
         var packagePath = Path.Combine(outputDir, packageName);
@@ -139,7 +161,10 @@ internal static class Program
         var manifest = new
         {
             schemaVersion = SchemaVersion,
-            appId = AppId,
+            // Schema 1 readers default an omitted single-product ID to their own
+            // product. Both clients consume the same signed GitHub latest asset.
+            appId = sharedFeed ? null : AppId,
+            compatibleAppIds = sharedFeed ? new[] { AppId, "vellum-launcher" } : null,
             version,
             channel,
             packageUrl,
@@ -179,6 +204,7 @@ internal static class Program
         Console.WriteLine($"PACKAGE_SIZE={packageInfo.Length}");
         Console.WriteLine($"PACKAGE_SHA256={packageSha256}");
         Console.WriteLine($"MANIFEST={manifestPath}");
+        Console.WriteLine($"TARGET={(sharedFeed ? "asteria-vellum" : "asteria")}");
         Console.WriteLine($"FILES={manifestFiles.Count}");
         Console.WriteLine($"BOOTSTRAPPER={bootstrapperOutputPath}");
         Console.WriteLine($"BOOTSTRAPPER_VERSION={bootstrapperVersion}");
@@ -298,6 +324,7 @@ internal static class Program
               --key-id <id>
               --package-url <url>
               --bootstrapper-url <url>
+              [--target asteria-vellum|asteria]
               [--channel stable]
               [--release-notes text]
               [--package-name name]

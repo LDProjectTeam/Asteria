@@ -103,6 +103,13 @@ namespace Asteria.Core.Services
                     TryDelete(healthFile);
                     args.Add("--bootstrapper-health");
                     args.Add(healthFile);
+                    if (Path.GetFileName(target).Equals(BootstrapperPaths.LegacyName, StringComparison.OrdinalIgnoreCase)
+                        && Path.GetFileName(source).Equals(BootstrapperPaths.LegacyName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // The Vellum updater runs inside the profile about to be moved.
+                        args.Add("--vellum-updater-pid");
+                        args.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    }
                 }
 
                 var launch = _processStarter.Start(target, args, targetDir ?? Environment.CurrentDirectory);

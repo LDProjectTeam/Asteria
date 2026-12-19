@@ -209,9 +209,7 @@ namespace Asteria.App
         private static BootstrapperFallbackOutcome RunBootstrapperFallback(string[] args)
         {
             var baseDir = AppContext.BaseDirectory;
-            var bootstrapper = Path.Combine(baseDir, "Bootstrapper", "Asteria.Bootstrapper.exe");
-            if (!File.Exists(bootstrapper))
-                bootstrapper = Path.Combine(baseDir, "Asteria.Bootstrapper.exe");
+            var bootstrapper = BootstrapperPaths.Resolve(baseDir);
 
             return BootstrapperFallbackCoordinator.Run(
                 () =>

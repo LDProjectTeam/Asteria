@@ -6,7 +6,7 @@
 
 **Игровой лаунчер для Windows: каталог, загрузки и библиотека в одном окне**
 
-[![Version](https://img.shields.io/badge/version-1.0.90-3ddc97?style=for-the-badge)](https://github.com/LDProjectTeam/Asteria/releases/latest)
+[![Version](https://img.shields.io/badge/version-1.0.91-3ddc97?style=for-the-badge)](https://github.com/LDProjectTeam/Asteria/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows-0078D6?style=for-the-badge&logo=windows)](https://github.com/LDProjectTeam/Asteria/releases/latest)
 [![.NET](https://img.shields.io/badge/.NET-8-512BD4?style=for-the-badge&logo=dotnet)](https://dotnet.microsoft.com/)
 [![License](https://img.shields.io/badge/license-Proprietary-darkred?style=for-the-badge)](LICENSE)
@@ -50,15 +50,15 @@
 
 ### 🚀 Установка
 
-> **Переход с Vellum.** Закрой лаунчер и один раз установи Asteria вручную через EXE. При первом запуске Asteria перенесёт профиль. Оставь игры в текущей папке.
+> **Переход с Vellum.** Запусти Vellum 1.0.81–1.0.84 через обычный ярлык с подключением к интернету. При включённом автообновлении загрузчик установит Asteria и перенесёт профиль. Если обновление недоступно, закрой Vellum и запусти установщик Asteria. Игры оставь в текущей папке.
 
 1. Открой [**Releases**](https://github.com/LDProjectTeam/Asteria/releases/latest)
-2. Скачай `Asteria-Setup-1.0.90-win-x64.exe`
+2. Скачай `Asteria-Setup-1.0.91-win-x64.exe`
 3. Запусти установщик и выбери папку библиотеки при первом старте
 
 Другие варианты:
-- `Asteria-Portable-1.0.90-win-x64.zip` — портативная сборка: распакуй и запусти `Asteria.exe`.
-- `Asteria-1.0.90-win-x64.msi` — установка через Windows Installer.
+- `Asteria-Portable-1.0.91-win-x64.zip` — портативная сборка: распакуй и запусти `Asteria.exe`.
+- `Asteria-1.0.91-win-x64.msi` — установка через Windows Installer.
 - `Asteria-Migrator.exe` — перенос профиля и переход с Vellum или Nexora.
 
 Установка идёт в профиль пользователя, права администратора не нужны. `.NET` ставить отдельно не требуется: сборка self-contained.
@@ -136,15 +136,15 @@ Asteria/
 
 ### 🚀 Встановлення
 
-> **Перехід з Vellum.** Закрий лаунчер і один раз установи Asteria вручну через EXE. Під час першого запуску Asteria перенесе профіль. Залиш ігри в поточній папці.
+> **Перехід з Vellum.** Запусти Vellum 1.0.81–1.0.84 через звичний ярлик із підключенням до інтернету. Якщо автооновлення ввімкнено, завантажувач встановить Asteria й перенесе профіль. Якщо оновлення недоступне, закрий Vellum і запусти інсталятор Asteria. Залиш ігри в поточній папці.
 
 1. Відкрий [**Releases**](https://github.com/LDProjectTeam/Asteria/releases/latest)
-2. Завантаж `Asteria-Setup-1.0.90-win-x64.exe`
+2. Завантаж `Asteria-Setup-1.0.91-win-x64.exe`
 3. Запусти інсталятор і вибери папку бібліотеки під час першого запуску
 
 Інші варіанти:
-- `Asteria-Portable-1.0.90-win-x64.zip` — портативна збірка: розпакуй і запусти `Asteria.exe`.
-- `Asteria-1.0.90-win-x64.msi` — встановлення через Windows Installer.
+- `Asteria-Portable-1.0.91-win-x64.zip` — портативна збірка: розпакуй і запусти `Asteria.exe`.
+- `Asteria-1.0.91-win-x64.msi` — встановлення через Windows Installer.
 - `Asteria-Migrator.exe` — перенесення профілю та перехід з Vellum або Nexora.
 
 Встановлення відбувається в профіль користувача, права адміністратора не потрібні. `.NET` встановлювати окремо не потрібно: збірка self-contained.
@@ -207,15 +207,15 @@ dotnet test tests/Asteria.Tests/Asteria.Tests.csproj -c Release
 
 ### 🚀 Installation
 
-> **Upgrading from Vellum.** Close the launcher and run the Asteria EXE installer once. Asteria migrates your profile on first launch. Leave your games in their current folder.
+> **Upgrading from Vellum.** Start Vellum 1.0.81–1.0.84 from your usual shortcut while online. With automatic updates enabled, the bootstrapper installs Asteria and migrates your profile. If the update is unavailable, close Vellum and run the Asteria installer. Leave your games in their current folder.
 
 1. Open [**Releases**](https://github.com/LDProjectTeam/Asteria/releases/latest)
-2. Download `Asteria-Setup-1.0.90-win-x64.exe`
+2. Download `Asteria-Setup-1.0.91-win-x64.exe`
 3. Run the installer and choose a library folder on first launch
 
 Other options:
-- `Asteria-Portable-1.0.90-win-x64.zip` — portable build: extract and run `Asteria.exe`.
-- `Asteria-1.0.90-win-x64.msi` — Windows Installer package.
+- `Asteria-Portable-1.0.91-win-x64.zip` — portable build: extract and run `Asteria.exe`.
+- `Asteria-1.0.91-win-x64.msi` — Windows Installer package.
 - `Asteria-Migrator.exe` — migrate the profile and switch from Vellum or Nexora.
 
 The app installs into your user profile and does not need administrator rights. .NET is included in the self-contained build.

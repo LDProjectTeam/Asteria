@@ -16,6 +16,35 @@ namespace Asteria.Tests
     [Collection("Update")]
     public class LauncherUpdateTests
     {
+        [Theory]
+        [InlineData(null, "asteria-launcher", true)]
+        [InlineData(null, "other-client", false)]
+        [InlineData(null, null, false)]
+        [InlineData("vellum-launcher", null, false)]
+        [InlineData("other-client", "asteria-launcher", false)]
+        [InlineData("asteria-launcher", null, true)]
+        public async Task Signed_feed_must_target_Asteria(string? appId, string? compatible, bool accepted)
+        {
+            using var fx = new UpdateFixture();
+            var manifest = new LauncherUpdateManifest
+            {
+                AppId = appId,
+                CompatibleAppIds = compatible == null ? null : new[] { "vellum-launcher", compatible },
+                Version = "1.0.91",
+                PackageUrl = fx.Server.Url("package.zip"),
+                PackageSize = 10,
+                PackageSha256 = new string('a', 64),
+                Files = { new ManifestFile { Path = "Asteria.exe", Size = 10, Sha256 = new string('b', 64) } }
+            };
+            var payload = JsonSerializer.SerializeToUtf8Bytes(manifest, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            fx.Server.Put("shared.json", payload, fx.Sign(payload), "test-key");
+            var url = fx.Server.Url("shared.json");
+            if (accepted)
+                Assert.Equal("1.0.91", (await fx.Provider.GetLauncherManifestAsync(url)).Version);
+            else
+                await Assert.ThrowsAsync<InvalidDataException>(() => fx.Provider.GetLauncherManifestAsync(url));
+        }
+
         [Fact]
         public async Task Launcher_update_is_detected_downloaded_and_staged()
         {
@@ -65,6 +94,13 @@ namespace Asteria.Tests
             var service = new LauncherUpdateService(new System.Net.Http.HttpClient(), fx.Provider,
                 fx.Settings, fx.Store, NullLogger<LauncherUpdateService>.Instance);
 
+            await fx.Store.LoadAsync();
+            fx.Store.State.Launcher = new LauncherUpdatePersistedState
+            {
+                OfferedVersion = "1.0.84", DownloadReady = true, StagingDir = fx.Root, ConsecutiveFailures = 2
+            };
+            var precheck = await service.CheckForUpdatesAsync("1.0.0", autoDownload: false);
+            Assert.Equal(LauncherUpdatePhase.UpdateAvailable, precheck.Phase);
             var status = await service.CheckForUpdatesAsync("1.0.0");
             Assert.Equal(LauncherUpdatePhase.UpdateAvailable, status.Phase);
             Assert.Equal(version, status.AvailableVersion);

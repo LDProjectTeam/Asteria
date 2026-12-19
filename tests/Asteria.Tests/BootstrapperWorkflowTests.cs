@@ -544,12 +544,14 @@ namespace Asteria.Tests
             Assert.Contains("--profile", starter.Calls[0].Args);
         }
 
-        [Fact]
-        public async Task Self_update_waits_for_new_bootstrapper_health_marker()
+        [Theory]
+        [InlineData("Asteria.Bootstrapper.exe", false)]
+        [InlineData("Vellum.Bootstrapper.exe", true)]
+        public async Task Self_update_waits_for_new_bootstrapper_health_marker(string name, bool migrating)
         {
             using var temp = new TempApp();
-            var target = Path.Combine(temp.Root, "Asteria.Bootstrapper.exe");
-            var source = Path.Combine(temp.Root, "download", "Asteria.Bootstrapper.exe");
+            var target = Path.Combine(temp.Root, name);
+            var source = Path.Combine(temp.Root, "download", name);
             Directory.CreateDirectory(Path.GetDirectoryName(source)!);
             var newBytes = Encoding.UTF8.GetBytes("new bootstrapper");
             await File.WriteAllBytesAsync(target, Encoding.UTF8.GetBytes("old"));
@@ -583,6 +585,8 @@ namespace Asteria.Tests
             Assert.True(result.Success, result.ErrorMessage);
             Assert.False(File.Exists(health));
             Assert.Single(starter.Calls);
+            Assert.Equal(migrating, starter.Calls[0].Args.Contains("--vellum-updater-pid"));
+            Assert.Equal(target, starter.Calls[0].File);
         }
 
         [Fact]
