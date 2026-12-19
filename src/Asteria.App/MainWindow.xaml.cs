@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Runtime.InteropServices;
 
 using System.Windows;
 using System.Windows.Input;
@@ -30,6 +31,9 @@ namespace Asteria.App
         private readonly WindowIconRefresher _windowIconRefresher = new();
         private long _lastActivationTicks;
 
+        [DllImport("user32.dll")]
+        private static extern int GetSystemMetrics(int index);
+
         public MainWindow(
             MainViewModel viewModel,
             ISettingsService settingsService,
@@ -37,6 +41,13 @@ namespace Asteria.App
             ITaskbarProgressService taskbarProgress)
         {
             InitializeComponent();
+            // Select the tray's physical pixel size directly from the ICO at the system DPI.
+            const int SmCxSmIcon = 49;
+            int size = GetSystemMetrics(SmCxSmIcon);
+            var iconUri = new Uri("/Asteria;component/Assets/ASTERIA_icon_light.ico", UriKind.Relative);
+            using (var stream = Application.GetResourceStream(iconUri).Stream)
+                TrayIcon.Icon = new System.Drawing.Icon(stream, size, size);
+
             TrayIcon.LeftClickCommand = new RelayCommand(ShowFromTray);
             TrayIcon.DoubleClickCommand = new RelayCommand(ShowFromTray);
             PreviewKeyDown += MainWindow_PreviewKeyDown;
@@ -153,6 +164,7 @@ namespace Asteria.App
                 _taskbarProgress.Dispose();
                 _windowIconRefresher.Dispose();
                 TrayIcon.Visibility = Visibility.Collapsed;
+                TrayIcon.Icon?.Dispose();
                 Application.Current?.Shutdown();
             };
 

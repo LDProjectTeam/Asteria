@@ -23,7 +23,7 @@
         UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display"
         x:Name="RootWindow"
-        Icon="{StaticResource AsteriaAppIcon}">
+        Icon="/Asteria;component/Assets/ASTERIA_icon_light.ico">
 
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="40"
@@ -45,8 +45,7 @@
                         Width="0" Height="0"
                         Visibility="Visible"
                         ToolTipText="Asteria"
-                        PreviewTrayContextMenuOpen="TrayIcon_PreviewTrayContextMenuOpen"
-                        IconSource="/Asteria;component/Assets/ASTERIA_icon_light.ico">
+                        PreviewTrayContextMenuOpen="TrayIcon_PreviewTrayContextMenuOpen">
             <tb:TaskbarIcon.ContextMenu>
                 <ContextMenu Style="{StaticResource TrayContextMenuStyle}">
                     <!-- Recently used games are inserted above this separator when the menu opens. -->
