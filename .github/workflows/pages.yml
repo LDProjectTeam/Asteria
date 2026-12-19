@@ -53,9 +53,9 @@ jobs:
             'sitemap.xml',
             'en/index.html',
             'uk/index.html',
-            'assets/vellum-og.jpg',
-            'assets/vellum-logo.png',
-            'assets/vellum-icon-192.png'
+            'assets/asteria-og.jpg',
+            'assets/asteria-logo.png',
+            'assets/asteria-icon-192.png'
           )
           foreach ($relative in $required) {
             if (-not (Test-Path -LiteralPath (Join-Path $site $relative) -PathType Leaf)) {
@@ -104,22 +104,22 @@ jobs:
           }
 
           if ($release) {
-            $asset = $release.assets | Where-Object { $_.name -like 'Vellum-Setup-*-win-x64.exe' } | Select-Object -First 1
+            $asset = $release.assets | Where-Object { $_.name -like 'Asteria-Setup-*-win-x64.exe' } | Select-Object -First 1
             if ($asset) {
               $manifest.current.installer = $asset.browser_download_url
               $manifest.current.filename = $asset.name
               $manifest.current.sizeBytes = $asset.size
               $manifest.current.fileModifiedUtc = $release.published_at
               $manifest.current.releaseDate = $release.published_at
-              if ($asset.name -match 'Vellum-Setup-([0-9]+\.[0-9]+\.[0-9]+)-win-x64\.exe') {
+              if ($asset.name -match 'Asteria-Setup-([0-9]+\.[0-9]+\.[0-9]+)-win-x64\.exe') {
                 $manifest.current.version = $Matches[1]
               }
             }
             $downloadPatterns = [ordered]@{
-              installer = 'Vellum-Setup-*-win-x64.exe'
-              msi = 'Vellum-*-win-x64.msi'
-              portable = 'Vellum-Portable-*-win-x64.zip'
-              migrator = 'Vellum-Migrator.exe'
+              installer = 'Asteria-Setup-*-win-x64.exe'
+              msi = 'Asteria-*-win-x64.msi'
+              portable = 'Asteria-Portable-*-win-x64.zip'
+              migrator = 'Asteria-Migrator.exe'
               checksums = 'SHA256SUMS.txt'
             }
             $downloads = [ordered]@{}
@@ -170,19 +170,19 @@ jobs:
         shell: pwsh
         run: |
           $checks = @(
-            @{ Url = 'https://ldprojectteam.github.io/Vellum/'; Contains = 'Vellum Launcher' },
-            @{ Url = 'https://ldprojectteam.github.io/Vellum/download.html'; Contains = 'Vellum' },
-            @{ Url = 'https://ldprojectteam.github.io/Vellum/en/'; Contains = 'Vellum Launcher' },
-            @{ Url = 'https://ldprojectteam.github.io/Vellum/uk/'; Contains = 'Vellum Launcher' },
-            @{ Url = 'https://ldprojectteam.github.io/Vellum/en/download.html'; Contains = 'Download Vellum' },
-            @{ Url = 'https://ldprojectteam.github.io/Vellum/uk/download.html'; Contains = 'Vellum' },
-            @{ Url = 'https://ldprojectteam.github.io/Vellum/robots.txt'; Contains = 'Sitemap:' },
-            @{ Url = 'https://ldprojectteam.github.io/Vellum/sitemap.xml'; Contains = '<urlset' },
-            @{ Url = 'https://ldprojectteam.github.io/Vellum/assets/vellum-og.jpg'; Contains = $null }
+            @{ Url = 'https://ldprojectteam.github.io/Asteria/'; Contains = 'Asteria Launcher' },
+            @{ Url = 'https://ldprojectteam.github.io/Asteria/download.html'; Contains = 'Asteria' },
+            @{ Url = 'https://ldprojectteam.github.io/Asteria/en/'; Contains = 'Asteria Launcher' },
+            @{ Url = 'https://ldprojectteam.github.io/Asteria/uk/'; Contains = 'Asteria Launcher' },
+            @{ Url = 'https://ldprojectteam.github.io/Asteria/en/download.html'; Contains = 'Download Asteria' },
+            @{ Url = 'https://ldprojectteam.github.io/Asteria/uk/download.html'; Contains = 'Asteria' },
+            @{ Url = 'https://ldprojectteam.github.io/Asteria/robots.txt'; Contains = 'Sitemap:' },
+            @{ Url = 'https://ldprojectteam.github.io/Asteria/sitemap.xml'; Contains = '<urlset' },
+            @{ Url = 'https://ldprojectteam.github.io/Asteria/assets/asteria-og.jpg'; Contains = $null }
           )
           $googleVerification = Get-ChildItem website -File -Filter 'google*.html' | Select-Object -First 1
           if ($googleVerification) {
-            $checks += @{ Url = "https://ldprojectteam.github.io/Vellum/$($googleVerification.Name)"; Contains = 'google-site-verification' }
+            $checks += @{ Url = "https://ldprojectteam.github.io/Asteria/$($googleVerification.Name)"; Contains = 'google-site-verification' }
           }
           foreach ($check in $checks) {
             $ok = $false
@@ -217,20 +217,20 @@ jobs:
             return
           }
           $key = (Get-Content -LiteralPath $keyFile.FullName -Raw).Trim()
-          $keyLocation = "https://ldprojectteam.github.io/Vellum/$($keyFile.Name)"
+          $keyLocation = "https://ldprojectteam.github.io/Asteria/$($keyFile.Name)"
           $urls = @(
-            'https://ldprojectteam.github.io/Vellum/',
-            'https://ldprojectteam.github.io/Vellum/download.html',
-            'https://ldprojectteam.github.io/Vellum/changelog.html',
-            'https://ldprojectteam.github.io/Vellum/support.html',
-            'https://ldprojectteam.github.io/Vellum/en/',
-            'https://ldprojectteam.github.io/Vellum/en/download.html',
-            'https://ldprojectteam.github.io/Vellum/en/changelog.html',
-            'https://ldprojectteam.github.io/Vellum/en/support.html',
-            'https://ldprojectteam.github.io/Vellum/uk/',
-            'https://ldprojectteam.github.io/Vellum/uk/download.html',
-            'https://ldprojectteam.github.io/Vellum/uk/changelog.html',
-            'https://ldprojectteam.github.io/Vellum/uk/support.html'
+            'https://ldprojectteam.github.io/Asteria/',
+            'https://ldprojectteam.github.io/Asteria/download.html',
+            'https://ldprojectteam.github.io/Asteria/changelog.html',
+            'https://ldprojectteam.github.io/Asteria/support.html',
+            'https://ldprojectteam.github.io/Asteria/en/',
+            'https://ldprojectteam.github.io/Asteria/en/download.html',
+            'https://ldprojectteam.github.io/Asteria/en/changelog.html',
+            'https://ldprojectteam.github.io/Asteria/en/support.html',
+            'https://ldprojectteam.github.io/Asteria/uk/',
+            'https://ldprojectteam.github.io/Asteria/uk/download.html',
+            'https://ldprojectteam.github.io/Asteria/uk/changelog.html',
+            'https://ldprojectteam.github.io/Asteria/uk/support.html'
           )
           $body = @{
             host = 'ldprojectteam.github.io'
