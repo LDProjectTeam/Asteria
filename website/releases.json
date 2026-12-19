@@ -1,33 +1,33 @@
 {
   "generatedFrom": "src/Asteria.App/Asteria.App.csproj and artifacts/installer",
   "current": {
-    "version": "1.0.85",
-    "installer": "downloads/Asteria-Setup-1.0.85-win-x64.exe",
-    "filename": "Asteria-Setup-1.0.85-win-x64.exe",
-    "sizeBytes": 134148377,
-    "fileModifiedUtc": "2026-12-19T05:49:49Z",
+    "version": "1.0.86",
+    "installer": "downloads/Asteria-Setup-1.0.86-win-x64.exe",
+    "filename": "Asteria-Setup-1.0.86-win-x64.exe",
+    "sizeBytes": 134297761,
+    "fileModifiedUtc": "2026-12-19T06:04:27Z",
     "releaseDate": null,
     "architecture": "x64",
     "os": "Windows 10 build 18362 or later; Windows 11",
     "downloads": {
       "installer": {
-        "filename": "Asteria-Setup-1.0.85-win-x64.exe",
-        "sizeBytes": 134148377,
-        "url": "downloads/Asteria-Setup-1.0.85-win-x64.exe"
+        "filename": "Asteria-Setup-1.0.86-win-x64.exe",
+        "sizeBytes": 134297761,
+        "url": "downloads/Asteria-Setup-1.0.86-win-x64.exe"
       },
       "msi": {
-        "filename": "Asteria-1.0.85-win-x64.msi",
-        "sizeBytes": 143922192,
-        "url": "downloads/Asteria-1.0.85-win-x64.msi"
+        "filename": "Asteria-1.0.86-win-x64.msi",
+        "sizeBytes": 144098320,
+        "url": "downloads/Asteria-1.0.86-win-x64.msi"
       },
       "portable": {
-        "filename": "Asteria-Portable-1.0.85-win-x64.zip",
-        "sizeBytes": 163916922,
-        "url": "downloads/Asteria-Portable-1.0.85-win-x64.zip"
+        "filename": "Asteria-Portable-1.0.86-win-x64.zip",
+        "sizeBytes": 164182394,
+        "url": "downloads/Asteria-Portable-1.0.86-win-x64.zip"
       },
       "migrator": {
         "filename": "Asteria-Migrator.exe",
-        "sizeBytes": 71940651,
+        "sizeBytes": 72072989,
         "url": "downloads/Asteria-Migrator.exe"
       },
       "checksums": {
@@ -39,11 +39,17 @@
   },
   "history": [
     {
+      "version": "1.0.86",
+      "filename": "Asteria-Setup-1.0.86-win-x64.exe",
+      "sizeBytes": 134297761,
+      "fileModifiedUtc": "2026-12-19T06:04:27Z"
+    },
+    {
       "version": "1.0.85",
       "filename": "Asteria-Setup-1.0.85-win-x64.exe",
       "sizeBytes": 134148377,
       "fileModifiedUtc": "2026-12-19T05:49:49Z"
     }
   ],
-  "historyCount": 1
+  "historyCount": 2
 }
