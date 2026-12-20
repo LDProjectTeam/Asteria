@@ -2,6 +2,16 @@
 
 Независимый статический сайт лаунчера. Он использует только HTML, CSS, JavaScript и PowerShell для подготовки выпуска; backend и сторонние JavaScript-пакеты не нужны. Функции и сведения на страницах сверены с `src/Asteria.App`, `src/Asteria.Core`, `installer/Asteria.iss` и существующими файлами сборок.
 
+## Сборка со ссылками на GitHub
+
+Для предпросмотра опубликованной версии выполни из корня проекта
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\website\Build-Website.ps1 -UsePublishedRelease
+```
+
+Скрипт пересоздаёт `website/dist`, копирует снимок данных GitHub Releases из `website/releases.json` и запускает проверки сайта. Локальные установщики не нужны. После правок исходников повтори сборку перед просмотром `dist`.
+
 ## Локальный запуск
 
 Из корня репозитория выполни:
@@ -12,13 +22,13 @@ powershell -ExecutionPolicy Bypass -File .\website\Serve-Website.ps1
 
 Открой `http://127.0.0.1:8080/`. Скрипт обслуживает исходные файлы сайта, а после production-сборки автоматически переключится на папку `dist`.
 
-## Production-сборка
+## Сборка с локальными установщиками
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\website\Build-Website.ps1
 ```
 
-Скрипт сверяет версии в `.csproj` и установочном скрипте, создаёт `releases.json` из реально существующих установщиков и собирает отдельную папку `website/dist`. В неё попадает только текущий установщик Asteria; предыдущие сборки описаны в архиве сайта, но не копируются и не публикуются. В `dist` также попадают `robots.txt`, `sitemap.xml`, статические версии `en/` и `uk/` и социальные изображения. Загрузи **содержимое** `website/dist` на любой статический веб-хостинг. При выкладке новой версии повтори сборку и замени прежнее содержимое сайта.
+Скрипт сверяет версии в `.csproj` и установочном скрипте и создаёт `dist/releases.json` по файлам в `artifacts`. В сборку попадут текущий EXE и доступные MSI, ZIP, мигратор и контрольные суммы. Исходный `website/releases.json` сохраняет ссылки на GitHub. В `dist` также попадают `robots.txt`, `sitemap.xml`, статические версии `en/` и `uk/` и социальные изображения. Загрузи **содержимое** `website/dist` на любой статический веб-хостинг. При выкладке новой версии повтори сборку и замени прежнее содержимое сайта.
 
 После сборки проверь её скриптом:
 
@@ -43,20 +53,24 @@ powershell -ExecutionPolicy Bypass -File .\website\Test-Website.ps1 -SiteRoot .\
 
 Подробные шаги для Search Console, Bing Webmaster Tools и IndexNow: [docs/SEO.md](../docs/SEO.md).
 
-## Источник данных и ограничения
+## Данные и интерфейс
 
-- Версия берётся из `src/Asteria.App/Asteria.App.csproj` и сверяется с `installer/Asteria.iss`.
-- Размер и отметка времени установщика берутся из файла сборки. Отметка времени не выдаётся за дату публикации.
-- Предыдущие версии в `artifacts/installer` — инвентарь файлов рабочей копии. Источник не обозначает их опубликованными релизами и не содержит описаний изменений.
-- Системные требования ограничены сведениями из target framework, RID и Inno Setup. CPU и память в проекте не заданы.
-- Не найден публичный канал поддержки, API актуальных версий, авторизация, сервер релизов или API сайта. Сайт не имитирует их наличие.
-- Интерфейс использует системный шрифт Windows и не загружает сторонние webfonts или JavaScript-библиотеки.
+- В исходниках лежит снимок метаданных опубликованных сборок. Для его обновления сверь имена, размеры и ссылки файлов с GitHub Releases. Сценарий GitHub Pages обновляет сведения о последнем релизе в копии для публикации.
+- Окно скачивания показывает файлы, указанные в манифесте. Если манифест недоступен, посетитель может перейти к релизам на GitHub. Установщик не подписан цифровым сертификатом.
+- Скриншоты в галерее взяты из `docs/screenshots`. Переключать экраны можно кнопками, стрелками клавиатуры и свайпом. Увеличенный просмотр закрывается клавишей Escape.
+- Поиск в разделе помощи работает по вопросам и ответам на выбранном языке. Страницы статические, в `locales.js` находятся переводы строк, которые создаёт JavaScript.
+- Кнопка паузы в правой части пейзажа останавливает анимацию фона. Выбор сохраняется в браузере для всех языков. При системной настройке сокращения движения эффекты отключаются.
 
-## Вариант интеграции будущих релизов
+## Фоновая иллюстрация
 
-Оставить сайт и метаданные статическими: CI выпускает установщик и одну публичную JSON-запись с версией, датой релиза, ссылкой на файл, размером и SHA-256; тем же шагом собираются release notes из подтверждённого журнала изменений. Сайт читает опубликованный JSON и показывает только выпущенные сборки. Если в будущем понадобится обновление самого приложения, клиентский updater следует реализовать отдельно: он читает тот же manifest по HTTPS, проверяет хеш и подпись перед применением загрузки. Секреты CI не попадают в сайт. Сейчас эта интеграция не реализована, поскольку у проекта нет сервера релизов и updater самого лаунчера.
+Изображение `assets/horizon.webp` создано встроенным инструментом imagegen и сохранено в WebP.
 
-Текущий установщик в проекте не подписан цифровым сертификатом; сайт показывает это предупреждение перед скачиванием.
+<details>
+<summary>Промпт для иллюстрации</summary>
+
+A premium cinematic sci-fi adventure game key art environment as a full-bleed panoramic website background. Very wide landscape 2.2:1 composition, high detail matte painting, rich painterly texture. Enormous sense of scale. A starry deep ink navy almost black sky, a few fine diagonal shooting stars. In the upper RIGHT quadrant at 80% across and 32% down a single enormous shadowed rocky planet with a delicate brilliant warm peach-lit crescent rim and faint texture on the dark globe, diameter about 29% of image height. Wisps of luminous coral red, burnt orange and dusty pink clouds lit by the last sunset sweep up the sides, revealing layers of jagged distant mountains fading into warm red mist along the lower half. Almost black silhouetted craggy rocky cliffs frame the bottom corners. On the far LEFT at 13% of image width a single tiny heroic solitary explorer seen from behind in a windblown crimson cape stands on a high dark rock promontory looking across the valley, tiny figure only 10% of image height, feet at 62% of image height, outlined against the brighter red sky. Moody, elegant, high contrast, beautifully art directed. The middle 44% of the frame must be quiet dark uncluttered negative space of midnight navy sky fading to muted plum until the low horizon at 65% height, for white lettering to be added later. Top edge nearly black, bottom edge nearly black. No typography or words, no logos, no graphics, no interface, no border, no watermark.
+
+</details>
 
 ## Атрибуция
 

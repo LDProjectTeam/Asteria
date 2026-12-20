@@ -63,6 +63,9 @@ $requiredFiles = @(
     'assets/asteria-logo.png',
     'assets/asteria-icon-192.png',
     'assets/asteria-catalog.png',
+    'assets/horizon.webp',
+    'assets/library.webp',
+    'assets/settings.webp',
     'asteria.ico'
 )
 foreach ($relative in $requiredFiles) {
@@ -113,6 +116,14 @@ foreach ($file in $htmlFiles) {
             Add-Error "$label duplicates the title used by $($titles[$title]): $title"
         } else {
             $titles[$title] = $label
+        }
+    }
+
+    if ($relative -match '^(en|uk)/') {
+        foreach ($anchor in [regex]::Matches($html, '(?is)<a\b[^>]*>')) {
+            if ($anchor.Value -notmatch '\bhreflang=' -and $anchor.Value -match 'href="\.\./(index|support|changelog|download)\.html') {
+                Add-Error "$label links to the Russian page outside of the language switcher: $($anchor.Value)"
+            }
         }
     }
 

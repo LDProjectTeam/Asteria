@@ -88,7 +88,6 @@ jobs:
           # section at the latest published release asset when one exists.
           $manifestPath = Join-Path $site 'releases.json'
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-          $manifest.current.installer = "https://github.com/$env:GITHUB_REPOSITORY/releases/latest"
 
           # releases/latest can briefly point at the previous release right after a
           # new one is published, so the release event payload is authoritative.
@@ -105,16 +104,25 @@ jobs:
 
           if ($release) {
             $asset = $release.assets | Where-Object { $_.name -like 'Asteria-Setup-*-win-x64.exe' } | Select-Object -First 1
-            if ($asset) {
-              $manifest.current.installer = $asset.browser_download_url
-              $manifest.current.filename = $asset.name
-              $manifest.current.sizeBytes = $asset.size
-              $manifest.current.fileModifiedUtc = $release.published_at
-              $manifest.current.releaseDate = $release.published_at
-              if ($asset.name -match 'Asteria-Setup-([0-9]+\.[0-9]+\.[0-9]+)-win-x64\.exe') {
-                $manifest.current.version = $Matches[1]
-              }
+            if (-not $asset) { throw 'The release is missing the Windows installer.' }
+            $manifest.current.installer = $asset.browser_download_url
+            $manifest.current.filename = $asset.name
+            $manifest.current.sizeBytes = $asset.size
+            $manifest.current.fileModifiedUtc = $asset.updated_at
+            $manifest.current.releaseDate = $release.published_at
+            if ($asset.name -match 'Asteria-Setup-([0-9]+\.[0-9]+\.[0-9]+)-win-x64\.exe') {
+              $manifest.current.version = $Matches[1]
             }
+            $latestEntry = [pscustomobject]@{
+              version = $manifest.current.version
+              filename = $asset.name
+              sizeBytes = $asset.size
+              fileModifiedUtc = $asset.updated_at
+              releaseUrl = $release.html_url
+            }
+            $otherVersions = @($manifest.history | Where-Object { $_.version -ne $latestEntry.version })
+            $manifest.history = @($latestEntry) + $otherVersions
+            $manifest.historyCount = $manifest.history.Count
             $downloadPatterns = [ordered]@{
               installer = 'Asteria-Setup-*-win-x64.exe'
               msi = 'Asteria-*-win-x64.msi'
