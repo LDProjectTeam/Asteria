@@ -263,7 +263,8 @@
     <sys:String x:Key="GameDetailsPublishDate">Дата релізу</sys:String>
     <sys:String x:Key="GameDetailsLanguage">Мова релізу</sys:String>
     <sys:String x:Key="GameDetailsOpenFolder">Тека з грою</sys:String>
-    <sys:String x:Key="GameDetailsOpenSource">Сторінка джерела</sys:String>
+    <sys:String x:Key="GameDetailsOpenSource">Відкрити сторінку релізу</sys:String>
+    <sys:String x:Key="GameDetailsOpenPageFailed">Не вдалося відкрити сторінку в браузері</sys:String>
     <sys:String x:Key="GameDetailsCopyAll">Копіювати відомості</sys:String>
     <sys:String x:Key="GameDetailsCopyTitle">Копіювати назву</sys:String>
     <sys:String x:Key="GameDetailsCopyLink">Копіювати посилання</sys:String>

@@ -263,7 +263,8 @@
     <sys:String x:Key="GameDetailsPublishDate">Publish date</sys:String>
     <sys:String x:Key="GameDetailsLanguage">Release language</sys:String>
     <sys:String x:Key="GameDetailsOpenFolder">Game folder</sys:String>
-    <sys:String x:Key="GameDetailsOpenSource">Source page</sys:String>
+    <sys:String x:Key="GameDetailsOpenSource">Open release page</sys:String>
+    <sys:String x:Key="GameDetailsOpenPageFailed">Could not open the page in your browser</sys:String>
     <sys:String x:Key="GameDetailsCopyAll">Copy details</sys:String>
     <sys:String x:Key="GameDetailsCopyTitle">Copy title</sys:String>
     <sys:String x:Key="GameDetailsCopyLink">Copy link</sys:String>

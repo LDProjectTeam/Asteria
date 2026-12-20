@@ -182,6 +182,11 @@
                                                    Text="{Binding ReleaseLanguageDisplay}" />
                                     </Grid>
 
+                                    <Button Style="{StaticResource GhostButtonStyle}" Margin="0,14,0,0" HorizontalAlignment="Left"
+                                            Command="{Binding OpenSourceCommand}" Content="{DynamicResource GameDetailsOpenSource}"
+                                            ToolTip="{Binding CandidateDetailsUrl}"
+                                            Visibility="{Binding HasDetailsUrl, Converter={StaticResource BoolToVis}}" />
+
                                     <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,14" />
 
                                     <TextBlock Style="{StaticResource CapsLabelStyle}"

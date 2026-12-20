@@ -112,6 +112,7 @@ namespace Asteria.App.ViewModels
             CopyInstallPathCommand = new RelayCommand(CopyInstallPath, () => IsInstalled && !string.IsNullOrWhiteSpace(InstallPathDisplay));
             OpenFolderCommand = new RelayCommand(OpenFolder, () => CanOpenFolder);
             OpenSteamCommand = new RelayCommand(OpenSteam, () => CanOpenSteam);
+            OpenSourceCommand = new RelayCommand(() => OpenWebPage(CandidateDetailsUrl), () => HasDetailsUrl);
             CloseCommand = new RelayCommand(() => CloseRequested?.Invoke(this, EventArgs.Empty));
             PrimaryActionCommand = new RelayCommand(ExecutePrimaryAction, () => CanExecutePrimaryAction);
             RefreshCommand = new AsyncRelayCommand(RefreshAllAsync, () => !_isRefreshing);
@@ -134,6 +135,7 @@ namespace Asteria.App.ViewModels
         public RelayCommand CopyInstallPathCommand { get; }
         public RelayCommand OpenFolderCommand { get; }
         public RelayCommand OpenSteamCommand { get; }
+        public RelayCommand OpenSourceCommand { get; }
         public RelayCommand CloseCommand { get; }
         public RelayCommand PrimaryActionCommand { get; }
         public AsyncRelayCommand RefreshCommand { get; }
@@ -530,9 +532,7 @@ namespace Asteria.App.ViewModels
 
         public string SteamStoreUrl => _steamMetadata?.StoreUrl ?? string.Empty;
 
-        public bool CanOpenSteam => !string.IsNullOrWhiteSpace(SteamStoreUrl)
-                                    && Uri.TryCreate(SteamStoreUrl, UriKind.Absolute, out var uri)
-                                    && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+        public bool CanOpenSteam => GetWebUri(SteamStoreUrl) != null;
 
         public string ComputerSummary => ComputerSpecs.Summary;
         private string ComparedFolder => _game.IsInstalled ? _game.Installation.InstallPath : _installPath;
@@ -674,11 +674,9 @@ namespace Asteria.App.ViewModels
             }
         }
 
-        public string CandidateDetailsUrl => _candidate?.DetailsUrl ?? _game.ReleaseCandidate?.DetailsUrl ?? string.Empty;
+        public string CandidateDetailsUrl => (_candidate ?? _game.ReleaseCandidate)?.DetailsUrl ?? string.Empty;
 
-        public bool HasDetailsUrl => !string.IsNullOrWhiteSpace(CandidateDetailsUrl)
-                                     && Uri.TryCreate(CandidateDetailsUrl, UriKind.Absolute, out var uri)
-                                     && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+        public bool HasDetailsUrl => GetWebUri(CandidateDetailsUrl) != null;
 
         public DiskSpaceRequirement? SpaceRequirement => _versionSelectionResult?.SpaceRequirement;
 
@@ -967,22 +965,31 @@ namespace Asteria.App.ViewModels
                 _game.OpenFolderCommand.Execute(null);
         }
 
-        public void OpenSteam()
+        public void OpenSteam() => OpenWebPage(SteamStoreUrl);
+
+        private static Uri? GetWebUri(string url)
+            => Uri.TryCreate(url, UriKind.Absolute, out var uri)
+               && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+                ? uri : null;
+
+        private void OpenWebPage(string url)
         {
-            if (!CanOpenSteam)
+            var uri = GetWebUri(url);
+            if (uri == null)
                 return;
 
             try
             {
                 Process.Start(new ProcessStartInfo
                 {
-                    FileName = SteamStoreUrl,
+                    FileName = uri.AbsoluteUri,
                     UseShellExecute = true
                 });
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Failed to open Steam page: {ex.Message}");
+                Debug.WriteLine($"Failed to open web page: {ex.Message}");
+                ShowNotification(LocalizationManager.GetString("GameDetailsOpenPageFailed"));
             }
         }
 
@@ -1556,6 +1563,7 @@ namespace Asteria.App.ViewModels
             OnPropertyChanged(nameof(HasMinimumRequirements));
             OnPropertyChanged(nameof(HasRecommendedRequirements));
             OpenSteamCommand.RaiseCanExecuteChanged();
+            OpenSourceCommand.RaiseCanExecuteChanged();
             CopyInstallPathCommand.RaiseCanExecuteChanged();
             OpenFolderCommand.RaiseCanExecuteChanged();
             PrimaryActionCommand.RaiseCanExecuteChanged();

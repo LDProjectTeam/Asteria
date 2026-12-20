@@ -194,14 +194,30 @@
                                                        FontWeight="SemiBold" Foreground="{StaticResource TextDimBrush}" />
                                         </StackPanel>
                                     </Border>
-                                    <Border Background="{StaticResource CardBgBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0"
-                                            CornerRadius="5" Padding="10,4"
-                                            Visibility="{Binding HasSource, Converter={StaticResource BoolToVis}}">
-                                        <TextBlock FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}">
-                                            <Run Text="{DynamicResource GameDetailsSourceShort}" />
-                                            <Run Text="{Binding SourceDisplay, Mode=OneWay}" />
-                                        </TextBlock>
-                                    </Border>
+                                    <Grid Visibility="{Binding HasSource, Converter={StaticResource BoolToVis}}">
+                                        <Border Background="{StaticResource CardBgBrush}" CornerRadius="5" Padding="10,4"
+                                                Visibility="{Binding HasDetailsUrl, Converter={StaticResource InverseBoolToVis}}">
+                                            <TextBlock FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}">
+                                                <Run Text="{DynamicResource GameDetailsSourceShort}" />
+                                                <Run Text="{Binding SourceDisplay, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </Border>
+                                        <Button Style="{StaticResource GhostButtonStyle}" Padding="9,3" FontSize="11"
+                                                Background="{StaticResource CardBgBrush}"
+                                                Command="{Binding OpenSourceCommand}"
+                                                Visibility="{Binding HasDetailsUrl, Converter={StaticResource BoolToVis}}"
+                                                AutomationProperties.Name="{DynamicResource GameDetailsOpenSource}"
+                                                ToolTip="{Binding CandidateDetailsUrl}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock>
+                                                    <Run Text="{DynamicResource GameDetailsSourceShort}" />
+                                                    <Run Text="{Binding SourceDisplay, Mode=OneWay}" />
+                                                </TextBlock>
+                                                <TextBlock Text="&#xE8A7;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                                                           Margin="6,0,0,0" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
                                 </StackPanel>
 
                                 <TextBlock Text="{Binding Name}"

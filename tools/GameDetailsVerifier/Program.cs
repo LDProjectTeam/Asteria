@@ -32,7 +32,7 @@ namespace Asteria.GameDetailsVerifier
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Asteria", "artwork");
 
         [STAThread]
-        private static int Main()
+        private static int Main(string[] args)
         {
             // Never touch the real launcher profile (library, downloads, caches).
             var dataDir = Path.Combine(Path.GetTempPath(), "asteria-verifier-data");
@@ -70,9 +70,13 @@ namespace Asteria.GameDetailsVerifier
 
             try
             {
-                RunSteamServiceTests();
-                RunViewModelTests();
-                RunWindowTests();
+                RunSourceLinkTests();
+                if (!args.Contains("--source-links"))
+                {
+                    RunSteamServiceTests();
+                    RunViewModelTests();
+                    RunWindowTests();
+                }
 
                 Console.WriteLine();
                 Console.WriteLine("==========================================================");
@@ -184,6 +188,39 @@ namespace Asteria.GameDetailsVerifier
         // ────────────────────────────────────────────────────────────────────
         // View model: build types, fields separation, Steam, states, tabs
         // ────────────────────────────────────────────────────────────────────
+        private static void RunSourceLinkTests()
+        {
+            var original = Release("archive", "Example", "Example Archive", "Author", GameVersionType.Archive, "1");
+            var selected = Release("repack", "Example", "Example Repack", "Author", GameVersionType.Repack, "2");
+            selected.DetailsUrl = "https://example.org/releases/2";
+            var search = new ScriptedSearchAggregator(new[] { original, selected }, selected);
+            var card = NewReleaseCard(original, new GameInstallation { GameId = original.Id }, search);
+            var window = new GameDetailsWindow(card, search, @"C:\Games");
+            var vm = window.ViewModel;
+            Render(window, "source-overview.png");
+            AssertTrue(vm.OpenSourceCommand.CanExecute(null), "Selected release link enabled");
+            AssertEqual(selected.DetailsUrl, vm.CandidateDetailsUrl, "Link follows the displayed release");
+            vm.SelectSpecsTabCommand.Execute(null);
+            Render(window, "source-specs.png");
+
+            foreach (var url in new[] { null, "relative/path", "file:///C:/game.exe", "magnet:?xt=urn:btih:123" })
+            {
+                selected.DetailsUrl = url;
+                vm.RefreshCommand.Execute(null);
+                PumpUntil(() => !vm.IsRefreshing, 3000);
+                AssertFalse(vm.HasDetailsUrl, "No fallback to another release page");
+                AssertFalse(vm.OpenSourceCommand.CanExecute(null), "Only web pages can be opened");
+            }
+            Render(window, "source-unavailable.png");
+            selected.DetailsUrl = "http://example.org/releases/updated";
+            vm.RefreshCommand.Execute(null);
+            PumpUntil(() => !vm.IsRefreshing, 3000);
+            AssertTrue(vm.OpenSourceCommand.CanExecute(null), "Link enabled again after refresh");
+            AssertEqual(selected.DetailsUrl, vm.CandidateDetailsUrl, "Refreshed release page URL");
+            window.Close();
+            Console.WriteLine("  ✓ release page selection and URL validation");
+        }
+
         private static void RunViewModelTests()
         {
             Console.WriteLine();
@@ -489,6 +526,8 @@ namespace Asteria.GameDetailsVerifier
             public Task<IReadOnlyList<GameReleaseCandidate>> GetLatestGamesAsync(CancellationToken ct = default)
                 => Task.FromResult(_candidates);
 
+            public IReadOnlyList<GameReleaseCandidate> GetCachedLatestGames() => _candidates;
+
             public Task<VersionSelectionResult> FindAndSelectBestVersionAsync(string gameTitle, string targetPath, CancellationToken ct = default)
             {
                 var result = new VersionSelectionResult
@@ -563,12 +602,13 @@ namespace Asteria.GameDetailsVerifier
 
         private sealed class MockSettingsService : ISettingsService
         {
+            public event EventHandler? SettingsSaved;
             public AppSettings Settings { get; set; } = new() { DefaultInstallPath = @"C:\Games" };
             public bool IsFirstRun => false;
             public void Load() { }
             public Task LoadAsync() => Task.CompletedTask;
-            public void Save() { }
-            public Task SaveAsync() => Task.CompletedTask;
+            public void Save() => SettingsSaved?.Invoke(this, EventArgs.Empty);
+            public Task SaveAsync() { Save(); return Task.CompletedTask; }
             public void Reset() { }
         }
 

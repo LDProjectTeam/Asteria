@@ -263,7 +263,8 @@
     <sys:String x:Key="GameDetailsPublishDate">Дата релиза</sys:String>
     <sys:String x:Key="GameDetailsLanguage">Язык релиза</sys:String>
     <sys:String x:Key="GameDetailsOpenFolder">Папка с игрой</sys:String>
-    <sys:String x:Key="GameDetailsOpenSource">Страница источника</sys:String>
+    <sys:String x:Key="GameDetailsOpenSource">Открыть страницу релиза</sys:String>
+    <sys:String x:Key="GameDetailsOpenPageFailed">Не удалось открыть страницу в браузере</sys:String>
     <sys:String x:Key="GameDetailsCopyAll">Копировать сведения</sys:String>
     <sys:String x:Key="GameDetailsCopyTitle">Копировать название</sys:String>
     <sys:String x:Key="GameDetailsCopyLink">Копировать ссылку</sys:String>
